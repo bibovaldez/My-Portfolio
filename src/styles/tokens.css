@@ -1,0 +1,135 @@
+/* ==========================================================================
+   DESIGN TOKENS — INDUSTRIAL-TECH 4-TOKEN PALETTE & TYPOGRAPHY
+   ========================================================================== */
+
+:root {
+  /* Core 4-Token Industrial Palette */
+  --bg-dark: #0B0F14;
+  --surface-light: #ECEEE9;
+  --accent-primary: #FF5A1F;
+  --accent-secondary: #3B82F6;
+
+  /* Derived Neutrals (tinted strictly from the 4 core tokens) */
+  --bg-elevated: #121821;
+  --bg-panel: #161E29;
+  --border-dark: rgba(236, 238, 233, 0.14);
+  --border-light: rgba(11, 15, 20, 0.14);
+  --text-on-dark: #ECEEE9;
+  --text-muted-dark: rgba(236, 238, 233, 0.72);
+  --text-on-light: #0B0F14;
+  --text-muted-light: rgba(11, 15, 20, 0.72);
+
+  /* Typography */
+  --font-display: 'Antonio', sans-serif;
+  --font-hero: 'Chakra Petch', sans-serif;
+  --font-script: 'Caveat', cursive;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* Radii & Spacing */
+  --radius-hero: 24px;
+  --radius-card: 32px;
+  --radius-pill: 999px;
+  --radius-sm: 10px;
+  --nav-height: 86px;
+  --gutter: clamp(16px, 3vw, 40px);
+  --max-width: 1440px;
+
+  /* Hard Industrial Shadows */
+  --shadow-hard-dark: 6px 6px 0 #0B0F14;
+  --shadow-hard-titanium: 6px 6px 0 #ECEEE9;
+  --shadow-hard-orange: 6px 6px 0 #FF5A1F;
+
+  /* Motion (strong exponential ease-out curves — zero bounce overshoot) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Base Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background-color: var(--bg-dark);
+  color: var(--text-on-dark);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--bg-dark);
+  color: var(--text-on-dark);
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  /* Keep gentle opacity/color state feedback while disabling movement animations */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: 180ms !important;
+  }
+}
