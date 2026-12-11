@@ -8,6 +8,8 @@ export interface HeroSlide {
 
 export interface MarqueeTile {
   label: string;
+  category: string;
+  icon: 'medspa' | 'shield' | 'funnel' | 'flow' | 'cloud' | 'web' | 'ai' | 'video';
   tone: 'blue' | 'orange' | 'titanium';
   phase: 'up' | 'down';
 }
@@ -127,14 +129,14 @@ export const HERO_SLIDES: HeroSlide[] = [
 ];
 
 export const MARQUEE_TILES: MarqueeTile[] = [
-  { label: 'Aesthoria Med Spa', tone: 'blue', phase: 'up' },
-  { label: 'Trend Micro', tone: 'orange', phase: 'down' },
-  { label: 'GoHighLevel', tone: 'titanium', phase: 'up' },
-  { label: 'Power Platform', tone: 'blue', phase: 'down' },
-  { label: 'Microsoft Azure', tone: 'orange', phase: 'up' },
-  { label: 'Netlify', tone: 'titanium', phase: 'down' },
-  { label: 'Claude Code', tone: 'blue', phase: 'up' },
-  { label: 'HyperFrames', tone: 'orange', phase: 'down' },
+  { label: 'Aesthoria Med Spa', category: 'DIGITAL OPS & VEA', icon: 'medspa', tone: 'titanium', phase: 'up' },
+  { label: 'Trend Micro', category: 'GLOBAL SERVICE DESK', icon: 'shield', tone: 'orange', phase: 'down' },
+  { label: 'GoHighLevel', category: 'CRM & DM FUNNELS', icon: 'funnel', tone: 'blue', phase: 'up' },
+  { label: 'Power Platform', category: 'ENTERPRISE FLOWS', icon: 'flow', tone: 'titanium', phase: 'down' },
+  { label: 'Microsoft Azure', category: 'CLOUD & HYBRID AD', icon: 'cloud', tone: 'blue', phase: 'up' },
+  { label: 'Netlify', category: 'WEB & WEBHOOKS', icon: 'web', tone: 'orange', phase: 'down' },
+  { label: 'Claude Code', category: 'AI SKILLS & OPS', icon: 'ai', tone: 'titanium', phase: 'up' },
+  { label: 'HyperFrames', category: 'VIDEO PIPELINE', icon: 'video', tone: 'orange', phase: 'down' },
 ];
 
 export const PROJECTS: ProjectCaseStudy[] = [

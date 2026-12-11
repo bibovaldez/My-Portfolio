@@ -164,14 +164,51 @@ function initHeroSlideshow(): void {
 
   setSlide(0);
   startAutoAdvance();
+
+  // Populate Landing Page Core Skills Bar docked directly below Hero
+  const heroSkillsTrack = document.getElementById('hero-skills-track');
+  if (heroSkillsTrack) {
+    const heroSkills: Array<{ label: string; tone: 'orange' | 'blue' | 'light' }> = [
+      { label: 'GoHighLevel (GHL) Automation & Forms', tone: 'orange' },
+      { label: 'Power Apps & Power Automate', tone: 'blue' },
+      { label: 'Netlify & Web Development', tone: 'light' },
+      { label: 'Microsoft Azure & Hybrid AD', tone: 'blue' },
+      { label: 'Claude Code & AI Workflows', tone: 'orange' },
+      { label: 'HyperFrames & FFmpeg Video Pipeline', tone: 'light' },
+      { label: 'Global IT Service Desk & Licensing', tone: 'blue' },
+      { label: 'Instagram Reels, Stories & TikTok', tone: 'orange' },
+      { label: 'Slack Lists & Team Operations', tone: 'light' },
+      { label: 'Python, Laravel & Webhooks', tone: 'blue' },
+      { label: 'Cisco Network & Data Security', tone: 'orange' },
+    ];
+    const looped = [...heroSkills, ...heroSkills];
+    heroSkillsTrack.innerHTML = looped
+      .map(
+        (s) =>
+          `<a href="#services" class="hero-skill-chip is-${s.tone}"><span class="hero-skill-chip-tag" aria-hidden="true"></span>${s.label}</a>`
+      )
+      .join('');
+  }
 }
 
 /* ==========================================================================
    ABOUT BIO (WORD-BY-WORD GSAP REVEAL) & SINE-WAVE MARQUEE
    ========================================================================== */
+const MARQUEE_ICONS: Record<string, string> = {
+  medspa: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"/></svg>`,
+  shield: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3L20 6.5V12.5C20 17.2 16.6 20.8 12 22C7.4 20.8 4 17.2 4 12.5V6.5L12 3Z"/><path d="M9 12L11 14L15.5 9.5"/></svg>`,
+  funnel: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 4 21 4 14 13 14 19 10 21 10 13 3 4"/></svg>`,
+  flow: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5H15.5C16.6 6.5 17.5 7.4 17.5 8.5V14"/><path d="M6.5 10V15.5C6.5 16.6 7.4 17.5 8.5 17.5H14"/></svg>`,
+  cloud: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.5 19H7A5 5 0 0 1 6.4 9.1A6.5 6.5 0 0 1 19 11A4 4 0 0 1 17.5 19Z"/></svg>`,
+  web: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>`,
+  ai: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2V6M15 2V6M9 18V22M15 18V22M2 9H6M2 15H6M18 9H22M18 15H22"/></svg>`,
+  video: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="14" height="14" rx="2"/><polygon points="16 10 22 7 22 17 16 14 16 10"/></svg>`,
+};
+
 function initAboutSection(): void {
   const bioEl = document.getElementById('about-bio');
   const marqueeTrack = document.getElementById('marquee-track');
+  const operatorCard = document.getElementById('operator-id-card');
 
   if (bioEl) {
     bioEl.innerHTML = '';
@@ -207,40 +244,61 @@ function initAboutSection(): void {
     }
   }
 
+  // Subtle 3D tilt on Operator Identity Card (fine pointer desktop only)
+  if (operatorCard && !prefersReducedMotion() && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    operatorCard.addEventListener(
+      'pointermove',
+      (e) => {
+        const r = operatorCard.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+        const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+        operatorCard.style.transform = `rotateX(${(-ny * 4.5).toFixed(2)}deg) rotateY(${(nx * 5.5).toFixed(2)}deg)`;
+      },
+      { passive: true }
+    );
+    operatorCard.addEventListener('pointerleave', () => {
+      operatorCard.style.transform = 'rotateX(0deg) rotateY(0deg)';
+    });
+  }
+
   if (marqueeTrack) {
     marqueeTrack.innerHTML = '';
     const items = [...MARQUEE_TILES, ...MARQUEE_TILES];
     items.forEach((tile, idx) => {
-      const pill = document.createElement('span');
+      const pill = document.createElement('div');
       pill.className = `marquee-pill tone-${tile.tone}`;
       pill.style.setProperty('--wave-delay', `${(-idx * 0.45).toFixed(2)}s`);
-      pill.textContent = tile.label;
+      pill.innerHTML = `
+        <span class="marquee-icon-box" aria-hidden="true">${MARQUEE_ICONS[tile.icon] ?? MARQUEE_ICONS.ai}</span>
+        <div class="marquee-pill-copy">
+          <span class="marquee-pill-cat">${tile.category}</span>
+          <span class="marquee-pill-title">${tile.label}</span>
+        </div>
+      `;
       marqueeTrack.appendChild(pill);
     });
   }
 }
 
 /* ==========================================================================
-   SELECTED PROJECTS STACKED EDITORIAL SHOWCASE + LIQUID IMAGE HOVER
+   SELECTED PROJECTS SIDE-BY-SIDE GALLERY + DRAG / CONTROLS + LIQUID HOVER
    ========================================================================== */
 function initProjectsSection(openProjectByIndex: (index: number) => void): void {
   const track = document.getElementById('projects-track');
+  const prevBtn = document.getElementById('projects-prev');
+  const nextBtn = document.getElementById('projects-next');
   if (!track) return;
 
-  const hexSealSvg = `
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <polygon
-        points="50,4 89,22 96,64 68,94 32,94 4,64 11,22"
+  // 10-tooth notched industrial gear seal (masculine counterpart to reference scalloped sticker)
+  const gearSealSvg = `
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <path
+        d="M52 4 H68 L72 17 A40 40 0 0 1 83 22 L95 14 L106 25 L98 37 A40 40 0 0 1 103 48 L116 52 V68 L103 72 A40 40 0 0 1 98 83 L106 95 L95 106 L83 98 A40 40 0 0 1 72 103 L68 116 H52 L48 103 A40 40 0 0 1 37 98 L25 106 L14 95 L22 83 A40 40 0 0 1 17 72 L4 68 V52 L17 48 A40 40 0 0 1 22 37 L14 25 L25 14 L37 22 A40 40 0 0 1 48 17 Z"
         fill="#0B0F14"
         stroke="#FF5A1F"
         stroke-width="2.5"
         stroke-linejoin="round"
-      />
-      <polygon
-        points="50,12 81,27 87,61 64,86 36,86 13,61 19,27"
-        fill="none"
-        stroke="rgba(236,238,233,0.18)"
-        stroke-width="1.2"
       />
     </svg>
   `;
@@ -252,7 +310,7 @@ function initProjectsSection(openProjectByIndex: (index: number) => void): void 
 
     card.innerHTML = `
       <div class="project-gear-badge" aria-hidden="true">
-        ${hexSealSvg}
+        ${gearSealSvg}
         <span class="project-gear-badge-text">${project.badgeLine1}<br />${project.badgeLine2}</span>
       </div>
       <div class="project-thumb-wrap">
@@ -261,7 +319,7 @@ function initProjectsSection(openProjectByIndex: (index: number) => void): void 
       <div class="project-card-body">
         <h3 class="project-card-title">${project.title}</h3>
         <button type="button" class="view-project-btn" data-project-index="${idx}">
-          view project <span aria-hidden="true">→</span>
+          view project
         </button>
       </div>
     `;
@@ -272,26 +330,56 @@ function initProjectsSection(openProjectByIndex: (index: number) => void): void 
     if (thumbWrap) {
       attachLiquidImageHover(thumbWrap);
     }
+  });
 
-    if (!prefersReducedMotion()) {
-      gsap.fromTo(
-        card,
-        { y: 44, scale: 0.97, opacity: 0.88 },
-        {
-          y: 0,
-          scale: 1,
-          opacity: 1,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: card,
-            start: 'top 90%',
-            end: 'top 48%',
-            scrub: 0.5,
-          },
-        }
-      );
+  // Prev / Next gallery navigation
+  const getScrollStep = () => {
+    const firstCard = track.querySelector<HTMLElement>('.project-card');
+    return firstCard ? firstCard.offsetWidth + 28 : 560;
+  };
+
+  prevBtn?.addEventListener('click', () => {
+    track.scrollBy({ left: -getScrollStep(), behavior: 'smooth' });
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    track.scrollBy({ left: getScrollStep(), behavior: 'smooth' });
+  });
+
+  // Pointer drag-to-scroll on desktop gallery
+  let isDown = false;
+  let hasDragged = false;
+  let startX = 0;
+  let startScrollLeft = 0;
+
+  track.addEventListener('pointerdown', (e) => {
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    isDown = true;
+    hasDragged = false;
+    startX = e.clientX;
+    startScrollLeft = track.scrollLeft;
+    track.setPointerCapture(e.pointerId);
+  });
+
+  track.addEventListener('pointermove', (e) => {
+    if (!isDown) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 4) {
+      hasDragged = true;
+      track.classList.add('is-dragging');
+    }
+    if (hasDragged) {
+      track.scrollLeft = startScrollLeft - dx;
     }
   });
+
+  const endDrag = () => {
+    isDown = false;
+    track.classList.remove('is-dragging');
+  };
+
+  track.addEventListener('pointerup', endDrag);
+  track.addEventListener('pointercancel', endDrag);
 
   track.querySelectorAll<HTMLButtonElement>('.view-project-btn').forEach((btn) => {
     btn.addEventListener('click', () => {

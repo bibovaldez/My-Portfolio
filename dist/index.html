@@ -21,8 +21,8 @@
       href="https://fonts.googleapis.com/css2?family=Antonio:wght@500;700&family=Caveat:wght@700&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/index-DC-6DjvB.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BPmJ97cl.css">
+    <script type="module" crossorigin src="/assets/index-Cdtq9Gpk.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BAulTx2s.css">
   </head>
   <body>
     <!-- Shared SVG Liquid Hover Filter for Project & Archive Photography -->
@@ -122,38 +122,88 @@
           <!-- Bottom-center 6-thumbnail interactive hover-liquid scrubber strip -->
           <div class="hero-scrubber" id="hero-scrubber" role="tablist" aria-label="Hover thumbnails to morph showcase slides"></div>
         </div>
+
+        <!-- Landing Page Skills Bar (Docked right below Hero on first screen) -->
+        <div class="hero-skills-dock" aria-label="Core technical and operations skills">
+          <div class="hero-skills-label">
+            <span class="hero-skills-dot" aria-hidden="true"></span>
+            <span>CORE SKILLS</span>
+          </div>
+          <div class="hero-skills-viewport">
+            <div class="hero-skills-track" id="hero-skills-track"></div>
+          </div>
+        </div>
       </section>
 
       <!-- 3. ABOUT & EXPERIENCE MARQUEE -->
       <section class="about-section" id="about" aria-labelledby="about-heading">
-        <div class="about-notched-frame">
-          <div class="about-header-meta">
-            <span class="mono-tag">01 // OBJECTIVE &amp; OPERATIONS</span>
-            <span class="mono-tag">WORKFLOW · INTEGRATION · CONTENT</span>
-          </div>
-
-          <h2 id="about-heading" class="sr-only">About John Rey E. Valdez Jr.</h2>
-
-          <div class="about-bio" id="about-bio" aria-label="Professional objective"></div>
-
-          <!-- Handwritten signature lockup with octagonal portrait badge -->
-          <div class="signature-lockup" aria-label="John Rey Valdez Jr. signature">
-            <span class="signature-name">John Rey</span>
-            <div class="portrait-octagon" title="John Rey E. Valdez Jr.">
-              <img
-                src="/assets/portrait.jpg"
-                alt="Portrait of John Rey E. Valdez Jr."
-                loading="lazy"
-                width="104"
-                height="104"
-              />
+        <div class="about-frame-shell">
+          <div class="about-notched-frame">
+            <div class="about-header-meta">
+              <span class="mono-tag">01 // OBJECTIVE &amp; OPERATIONS</span>
+              <span class="mono-tag">WORKFLOW · INTEGRATION · CONTENT</span>
             </div>
-            <span class="signature-name">Valdez Jr.</span>
-          </div>
 
-          <!-- Sine-wave horizontal marquee -->
-          <div class="marquee-shell" aria-label="Companies and platforms">
-            <div class="marquee-track" id="marquee-track"></div>
+            <h2 id="about-heading" class="sr-only">About John Rey E. Valdez Jr.</h2>
+
+            <div class="about-bio" id="about-bio" aria-label="Professional objective"></div>
+
+            <!-- Interactive 3D-Tilt Executive Operator Identity Card -->
+            <div class="operator-card-stage">
+              <article class="operator-id-card" id="operator-id-card" aria-label="John Rey E. Valdez Jr. profile summary">
+                <div class="operator-avatar-wrap">
+                  <div class="operator-avatar-bezel">
+                    <img
+                      src="/assets/portrait-studio.png"
+                      alt="Portrait of John Rey E. Valdez Jr."
+                      loading="lazy"
+                      width="124"
+                      height="124"
+                    />
+                  </div>
+                  <span class="operator-live-badge">
+                    <span class="operator-live-dot" aria-hidden="true"></span>
+                    REMOTE
+                  </span>
+                </div>
+
+                <div class="operator-identity-body">
+                  <div class="operator-kicker-row">
+                    <span class="mono-tag mono-tag-orange">VERIFIED OPERATOR // PH · GMT+8</span>
+                  </div>
+                  <h3 class="operator-name">JOHN REY E. VALDEZ JR.</h3>
+                  <div class="operator-role-chips">
+                    <span class="operator-chip chip-orange">Aesthoria Med Spa · Digital Ops &amp; VEA</span>
+                    <span class="operator-chip chip-blue">Trend Micro · GSD Support &amp; Automation</span>
+                    <span class="operator-chip chip-neutral">B.S. Info Tech · 10× Certified</span>
+                  </div>
+                </div>
+
+                <div class="operator-card-actions">
+                  <a
+                    href="/assets/John-Rey-Valdez-Resume-2026.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="operator-cv-btn"
+                  >
+                    RESUME PDF <span aria-hidden="true">↓</span>
+                  </a>
+                  <a
+                    href="https://www.linkedin.com/in/JohnReyValdez"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="operator-li-link"
+                  >
+                    LINKEDIN ↗
+                  </a>
+                </div>
+              </article>
+            </div>
+
+            <!-- Sine-wave horizontal brand & platform marquee -->
+            <div class="marquee-shell" aria-label="Companies and platforms">
+              <div class="marquee-track" id="marquee-track"></div>
+            </div>
           </div>
         </div>
       </section>
