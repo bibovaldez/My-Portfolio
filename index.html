@@ -461,46 +461,61 @@
       </div>
 
       <div class="footer-physics-stage" id="footer-physics-stage">
-        <div class="gear-sandbox-hud" role="region" aria-label="Interactive gear and belt drivetrain controls">
-          <div class="gear-hud-status">
-            <span class="gear-status-dot" id="gear-status-dot" aria-hidden="true"></span>
-            <span class="gear-telemetry" id="gear-telemetry">POWERED: 3/6 · 90 RPM</span>
+        <div class="gear-sandbox-hud" role="region" aria-label="Interactive mechanical workshop controls">
+          <div class="gear-hud-top">
+            <div class="gear-hud-status">
+              <span class="gear-status-dot" id="gear-status-dot" aria-hidden="true"></span>
+              <span class="gear-telemetry" id="gear-telemetry">POWERED 4/7 · RATIO 1.60:1 · 138 PSI · 420 W</span>
+            </div>
+
+            <label class="gear-speed-control" for="gear-speed-slider">
+              <span class="gear-speed-label">MOTOR</span>
+              <input
+                type="range"
+                id="gear-speed-slider"
+                min="-250"
+                max="300"
+                step="5"
+                value="100"
+                aria-label="Motor drive speed and direction"
+              />
+              <span class="gear-speed-readout" id="gear-speed-readout">90 RPM</span>
+            </label>
+
+            <div class="gear-hud-sys-actions">
+              <button type="button" class="gear-hud-btn btn-accent" id="gear-automesh-btn">
+                AUTO-BUILD RIG
+              </button>
+              <button type="button" class="gear-hud-btn" id="gear-reset-btn">
+                RESET
+              </button>
+            </div>
           </div>
 
-          <label class="gear-speed-control" for="gear-speed-slider">
-            <span class="gear-speed-label">DRIVE SPEED</span>
-            <input
-              type="range"
-              id="gear-speed-slider"
-              min="-250"
-              max="300"
-              step="5"
-              value="100"
-              aria-label="Motor drive speed and direction"
-            />
-            <span class="gear-speed-readout" id="gear-speed-readout">90 RPM</span>
-          </label>
-
-          <div class="gear-hud-actions">
-            <select
-              id="gear-teeth-select"
-              class="gear-hud-btn"
-              aria-label="New gear tooth count"
-              title="Choose tooth count for new gear"
-            >
-              <option value="8">8T Pinion</option>
-              <option value="12" selected>12T Spur</option>
-              <option value="16">16T Drive</option>
-              <option value="20">20T Bull</option>
-            </select>
-            <button
-              type="button"
-              class="gear-hud-btn"
-              id="gear-add-btn"
-              title="Spawn a new draggable gear onto the pegboard"
-            >
-              + ADD GEAR
+          <div class="gear-parts-palette" role="toolbar" aria-label="Add mechanical components to pegboard">
+            <span class="palette-kicker">ADD PART:</span>
+            <button type="button" class="gear-part-btn" data-part="pinion8" title="Add 8-tooth high-speed pinion gear">
+              + 8T Pinion
             </button>
+            <button type="button" class="gear-part-btn" data-part="spur12" title="Add 12-tooth spur gear">
+              + 12T Spur
+            </button>
+            <button type="button" class="gear-part-btn" data-part="spur16" title="Add 16-tooth drive gear">
+              + 16T Gear
+            </button>
+            <button type="button" class="gear-part-btn" data-part="bull20" title="Add 20-tooth high-torque bull gear">
+              + 20T Bull
+            </button>
+            <button type="button" class="gear-part-btn" data-part="compound" title="Add 20T/10T compound step-up multiplier gear">
+              + 20/10T Compound
+            </button>
+            <button type="button" class="gear-part-btn" data-part="piston" title="Add 12T crank-driven gas combustion piston">
+              + Gas Piston
+            </button>
+            <button type="button" class="gear-part-btn" data-part="dynamo" title="Add 10T electric power dynamo generator">
+              + Dynamo kW
+            </button>
+            <span class="palette-divider" aria-hidden="true"></span>
             <button
               type="button"
               class="gear-hud-btn"
@@ -510,18 +525,13 @@
             >
               + BELT LINK
             </button>
-            <button type="button" class="gear-hud-btn btn-accent" id="gear-automesh-btn">
-              AUTO-MESH
-            </button>
-            <button type="button" class="gear-hud-btn" id="gear-reset-btn">
-              RESET
-            </button>
+            <span class="palette-tip" id="gear-mode-hint">Drag parts to mesh · Right-click added part to remove</span>
           </div>
         </div>
 
         <canvas
           id="footer-physics-canvas"
-          aria-label="Interactive mechanical gear and timing belt sandbox: drag gears to mesh teeth or link belts"
+          aria-label="Interactive mechanical workshop: place gears, compound multipliers, gas pistons, dynamos, and timing belts"
         ></canvas>
       </div>
 
