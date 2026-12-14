@@ -30,13 +30,8 @@ export function initNavDrawer(): void {
 
   trigger.addEventListener('click', () => {
     if (!drawer.open) {
-      document.body.classList.add('is-modal-open');
       drawer.showModal();
     }
-  });
-
-  drawer.addEventListener('close', () => {
-    document.body.classList.remove('is-modal-open');
   });
 
   closeBtn.addEventListener('click', () => {
@@ -129,9 +124,6 @@ export function initProjectModal(projects: ProjectCaseStudy[]): ProjectModalCont
 
   if (modal) {
     attachBackdropDismiss(modal);
-    modal.addEventListener('close', () => {
-      document.body.classList.remove('is-modal-open');
-    });
   }
 
   closeBtn?.addEventListener('click', () => {
@@ -146,7 +138,6 @@ export function initProjectModal(projects: ProjectCaseStudy[]): ProjectModalCont
     openProjectByIndex(index: number) {
       renderProject(index);
       if (modal && !modal.open) {
-        document.body.classList.add('is-modal-open');
         modal.showModal();
       }
     },

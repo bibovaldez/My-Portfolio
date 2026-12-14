@@ -1,394 +1,587 @@
 import './styles/tokens.css';
 import './styles/layout.css';
 
-import { PROJECTS, ARCHIVE_TILES } from './data/resume';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+import {
+  ARCHIVE_TILES,
+  HERO_SLIDES,
+  MARQUEE_TILES,
+  PROFILE,
+  PROJECTS,
+  SERVICES,
+} from './data/resume';
 import { initNavDrawer, initProjectModal } from './components/modals';
+import { initHeroLiquidSlideshow } from './three/heroLiquidSlideshow';
+import { initHeroCorner3D } from './three/heroCorner3D';
+import { initGearScene } from './three/gearScene';
 import { initFooterPlayground } from './physics/footerPlayground';
 
-interface CapabilityDomain {
-  id: string;
-  tabLabel: string;
-  title: string;
-  description: string;
-  tools: string[];
-}
+gsap.registerPlugin(ScrollTrigger);
 
-const CAPABILITY_DOMAINS: CapabilityDomain[] = [
-  {
-    id: 'ghl-crm',
-    tabLabel: 'GHL & CRM',
-    title: 'Lead capture, automated nurture, and booking pipelines.',
-    description:
-      'I build GoHighLevel workflows that tag incoming leads, reply to Instagram and Facebook DMs automatically, route consult intake forms, and send SMS/email sequences that convert inquiries into booked appointments.',
-    tools: [
-      'GoHighLevel (GHL)',
-      'Lead-Capture Forms',
-      'IG / FB DM Automation',
-      'SMS & Email Sequences',
-      'Contact Tagging',
-      'Ageless AI',
-      'Moxie Booking',
-    ],
-  },
-  {
-    id: 'power-azure',
-    tabLabel: 'Power Platform & Azure',
-    title: 'Enterprise workflow automation and global IT operations.',
-    description:
-      'Hands-on Global Service Desk and automation engineering experience across Microsoft Azure and on-premises environments — from case routing and license governance to AI troubleshooting bots.',
-    tools: [
-      'Power Apps',
-      'Power Automate',
-      'Power BI & Dataverse',
-      'Microsoft Azure',
-      'On-Premises AD & DLs',
-      'Dify & Copilot Studio',
-      'Jira & YouTrack APIs',
-      'Software Licensing',
-    ],
-  },
-  {
-    id: 'web-funnels',
-    tabLabel: 'Web & Funnels',
-    title: 'Fast landing pages wired directly to your CRM.',
-    description:
-      'I design, build, and maintain responsive booking pages, flash-sale event pages, and lead funnels deployed on Netlify — with Netlify Forms posting clean payloads straight into GoHighLevel via webhooks.',
-    tools: [
-      'Netlify',
-      'Netlify Forms & Webhooks',
-      'HTML / CSS / TypeScript',
-      'Laravel & MySQL',
-      'Git & GitHub',
-      'Landing & Event Funnels',
-      'Click-to-Text Booking',
-    ],
-  },
-  {
-    id: 'ai-media-ops',
-    tabLabel: 'AI Media & Ops',
-    title: 'Repeatable content pipelines and calm team execution.',
-    description:
-      'Built an AI-assisted video production pipeline using Claude Code, HyperFrames, FFmpeg, and Python QA checks for Instagram and TikTok, alongside Slack Lists schedules, SOPs, and team handoff manuals.',
-    tools: [
-      'Claude Code & Custom Skills',
-      'HyperFrames',
-      'FFmpeg & Whisper STT',
-      'Python QA Scripting',
-      'Canva & CapCut',
-      'Instagram Reels & TikTok',
-      'Slack Lists & SOPs',
-      'Google Workspace & Obsidian',
-    ],
-  },
-];
+const prefersReducedMotion = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ==========================================================================
-   1. HERO SHOWCASE (USER-CONTROLLED, ZERO UNPROMPTED MOTION)
+   SHARED SVG LIQUID DISPLACEMENT HOVER RIPPLE (PROJECT & ARCHIVE IMAGES)
    ========================================================================== */
-function initHeroShowcase(): void {
-  const imgEl = document.getElementById('hero-showcase-img') as HTMLImageElement | null;
-  const labelEl = document.getElementById('hero-showcase-label');
-  const orgEl = document.getElementById('hero-showcase-org');
-  const tabsEl = document.getElementById('hero-showcase-tabs');
-  if (!imgEl || !tabsEl) return;
+let activeLiquidTween: gsap.core.Tween | null = null;
+let activeLiquidImg: HTMLImageElement | null = null;
 
-  const featured = PROJECTS.slice(0, 4);
-  let activeIdx = 0;
+function attachLiquidImageHover(wrapper: HTMLElement): void {
+  const img = wrapper.querySelector('img');
+  const dispMap = document.getElementById('liquid-disp');
+  if (!img || !dispMap) return;
 
-  tabsEl.innerHTML = '';
-  const buttons: HTMLButtonElement[] = featured.map((proj, idx) => {
+  wrapper.addEventListener('pointerenter', () => {
+    if (prefersReducedMotion()) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+    if (activeLiquidImg && activeLiquidImg !== img) {
+      activeLiquidImg.classList.remove('is-liquid-hovering');
+    }
+    activeLiquidTween?.kill();
+    activeLiquidImg = img;
+    img.classList.add('is-liquid-hovering');
+
+    activeLiquidTween = gsap.fromTo(
+      dispMap,
+      { attr: { scale: 28 } },
+      {
+        attr: { scale: 0 },
+        duration: 0.62,
+        ease: 'power3.out',
+        onComplete: () => {
+          img.classList.remove('is-liquid-hovering');
+          if (activeLiquidImg === img) activeLiquidImg = null;
+        },
+      }
+    );
+  });
+}
+
+/* ==========================================================================
+   HERO WEBGL LIQUID SLIDESHOW & HOVER-TRIGGERED 6-THUMBNAIL SCRUBBER
+   ========================================================================== */
+function initHeroSlideshow(): void {
+  const heroSection = document.getElementById('hero');
+  const heroFrame = document.getElementById('hero-frame');
+  const liquidCanvas = document.getElementById('hero-liquid-canvas') as HTMLCanvasElement | null;
+  const cornersCanvas = document.getElementById('hero-corners-canvas') as HTMLCanvasElement | null;
+  const scrubber = document.getElementById('hero-scrubber');
+  const captionEl = document.getElementById('hero-slide-caption');
+
+  if (!heroSection || !scrubber || !liquidCanvas) return;
+
+  const liquid = initHeroLiquidSlideshow(
+    liquidCanvas,
+    heroSection,
+    HERO_SLIDES.map((s) => s.src)
+  );
+
+  if (cornersCanvas && heroFrame) {
+    initHeroCorner3D(cornersCanvas, heroFrame);
+  }
+
+  const thumbBtns: HTMLButtonElement[] = [];
+
+  HERO_SLIDES.forEach((slide, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `showcase-tab${idx === 0 ? ' is-active' : ''}`;
+    btn.className = `scrubber-thumb${idx === 0 ? ' is-active' : ''}`;
     btn.setAttribute('role', 'tab');
     btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
-    btn.innerHTML = `
-      <span class="showcase-tab-num">0${idx + 1}</span>
-      <span class="showcase-tab-title">${proj.badgeLine1} ${proj.badgeLine2}</span>
-    `;
-    btn.addEventListener('click', () => selectSlide(idx));
-    tabsEl.appendChild(btn);
-    return btn;
+    btn.setAttribute('aria-label', `Slide ${idx + 1}: ${slide.caption}`);
+
+    const thumbImg = document.createElement('img');
+    thumbImg.src = slide.src;
+    thumbImg.alt = '';
+    thumbImg.loading = 'eager';
+
+    const progress = document.createElement('span');
+    progress.className = 'scrubber-progress';
+    const bar = document.createElement('span');
+    bar.className = 'scrubber-progress-bar';
+    progress.appendChild(bar);
+
+    btn.append(thumbImg, progress);
+    scrubber.appendChild(btn);
+    thumbBtns.push(btn);
   });
 
-  function selectSlide(idx: number): void {
-    if (idx === activeIdx) return;
-    activeIdx = idx;
-    const item = featured[idx];
+  let activeIndex = 0;
+  let timerId: number | undefined;
+  const SLIDE_DURATION = 5200;
 
-    buttons.forEach((b, i) => {
-      const on = i === idx;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
+  function setSlide(nextIdx: number): void {
+    const normalized = ((nextIdx % HERO_SLIDES.length) + HERO_SLIDES.length) % HERO_SLIDES.length;
+    const changed = normalized !== activeIndex;
+    activeIndex = normalized;
+
+    if (changed) {
+      liquid.goToSlide(activeIndex);
+    }
+
+    thumbBtns.forEach((btn, i) => {
+      const isActive = i === activeIndex;
+      btn.classList.remove('is-active');
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      if (isActive) {
+        void btn.offsetWidth;
+        btn.classList.add('is-active');
+      }
     });
 
-    imgEl!.classList.add('is-switching');
-    window.setTimeout(() => {
-      imgEl!.src = item.image;
-      imgEl!.alt = item.imageAlt;
-      if (labelEl) labelEl.textContent = `0${idx + 1} · ${item.title}`;
-      if (orgEl) orgEl.textContent = `${item.organization} · ${item.year}`;
-      imgEl!.classList.remove('is-switching');
-    }, 110);
+    if (captionEl) {
+      captionEl.textContent = `${HERO_SLIDES[activeIndex].label} : ${HERO_SLIDES[activeIndex].caption.toUpperCase()}`;
+    }
+  }
+
+  function startAutoAdvance(): void {
+    if (prefersReducedMotion()) return;
+    window.clearInterval(timerId);
+    timerId = window.setInterval(() => {
+      setSlide(activeIndex + 1);
+    }, SLIDE_DURATION);
+  }
+
+  thumbBtns.forEach((btn, idx) => {
+    // HOVER triggers the WebGL liquid transition immediately (no click required!)
+    btn.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+        setSlide(idx);
+        startAutoAdvance();
+      }
+    });
+
+    // Click / tap support for keyboard & touch users
+    btn.addEventListener('click', () => {
+      setSlide(idx);
+      startAutoAdvance();
+    });
+  });
+
+  setSlide(0);
+  startAutoAdvance();
+
+  // Populate Landing Page Core Skills Bar docked directly below Hero
+  const heroSkillsTrack = document.getElementById('hero-skills-track');
+  if (heroSkillsTrack) {
+    const heroSkills: Array<{ label: string; tone: 'orange' | 'blue' | 'light' }> = [
+      { label: 'GoHighLevel (GHL) Automation & Forms', tone: 'orange' },
+      { label: 'Power Apps & Power Automate', tone: 'blue' },
+      { label: 'Netlify & Web Development', tone: 'light' },
+      { label: 'Microsoft Azure & Hybrid AD', tone: 'blue' },
+      { label: 'Claude Code & AI Workflows', tone: 'orange' },
+      { label: 'HyperFrames & FFmpeg Video Pipeline', tone: 'light' },
+      { label: 'Global IT Service Desk & Licensing', tone: 'blue' },
+      { label: 'Instagram Reels, Stories & TikTok', tone: 'orange' },
+      { label: 'Slack Lists & Team Operations', tone: 'light' },
+      { label: 'Python, Laravel & Webhooks', tone: 'blue' },
+      { label: 'Cisco Network & Data Security', tone: 'orange' },
+    ];
+    const looped = [...heroSkills, ...heroSkills];
+    heroSkillsTrack.innerHTML = looped
+      .map(
+        (s) =>
+          `<a href="#services" class="hero-skill-chip is-${s.tone}"><span class="hero-skill-chip-tag" aria-hidden="true"></span>${s.label}</a>`
+      )
+      .join('');
   }
 }
 
 /* ==========================================================================
-   2. SELECTED WORK — APPLE MOMENTUM-PROJECTED CAROUSEL
+   ABOUT BIO (WORD-BY-WORD GSAP REVEAL) & SINE-WAVE MARQUEE
    ========================================================================== */
-function projectMomentum(velocityPxPerSec: number, decelerationRate = 0.996): number {
-  return ((velocityPxPerSec / 1000) * decelerationRate) / (1 - decelerationRate);
+const MARQUEE_ICONS: Record<string, string> = {
+  medspa: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"/></svg>`,
+  shield: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3L20 6.5V12.5C20 17.2 16.6 20.8 12 22C7.4 20.8 4 17.2 4 12.5V6.5L12 3Z"/><path d="M9 12L11 14L15.5 9.5"/></svg>`,
+  funnel: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 4 21 4 14 13 14 19 10 21 10 13 3 4"/></svg>`,
+  flow: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5H15.5C16.6 6.5 17.5 7.4 17.5 8.5V14"/><path d="M6.5 10V15.5C6.5 16.6 7.4 17.5 8.5 17.5H14"/></svg>`,
+  cloud: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.5 19H7A5 5 0 0 1 6.4 9.1A6.5 6.5 0 0 1 19 11A4 4 0 0 1 17.5 19Z"/></svg>`,
+  web: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>`,
+  ai: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2V6M15 2V6M9 18V22M15 18V22M2 9H6M2 15H6M18 9H22M18 15H22"/></svg>`,
+  video: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="14" height="14" rx="2"/><polygon points="16 10 22 7 22 17 16 14 16 10"/></svg>`,
+};
+
+function initAboutSection(): void {
+  const bioEl = document.getElementById('about-bio');
+  const marqueeTrack = document.getElementById('marquee-track');
+  const operatorCard = document.getElementById('operator-id-card');
+
+  if (bioEl) {
+    bioEl.innerHTML = '';
+    PROFILE.bioSentences.forEach((sentence) => {
+      const p = document.createElement('p');
+      sentence.split(' ').forEach((word) => {
+        const span = document.createElement('span');
+        span.className = 'bio-word';
+        span.textContent = word;
+        p.appendChild(span);
+      });
+      bioEl.appendChild(p);
+    });
+
+    const words = bioEl.querySelectorAll('.bio-word');
+    if (!prefersReducedMotion() && words.length > 0) {
+      gsap.fromTo(
+        words,
+        { opacity: 0.18, y: 10 },
+        {
+          opacity: 1,
+          y: 0,
+          stagger: 0.035,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: bioEl,
+            start: 'top 82%',
+            end: 'bottom 52%',
+            scrub: 0.55,
+          },
+        }
+      );
+    }
+  }
+
+  // Subtle 3D tilt on Operator Identity Card (fine pointer desktop only)
+  if (operatorCard && !prefersReducedMotion() && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    operatorCard.addEventListener(
+      'pointermove',
+      (e) => {
+        const r = operatorCard.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+        const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+        operatorCard.style.transform = `rotateX(${(-ny * 4.5).toFixed(2)}deg) rotateY(${(nx * 5.5).toFixed(2)}deg)`;
+      },
+      { passive: true }
+    );
+    operatorCard.addEventListener('pointerleave', () => {
+      operatorCard.style.transform = 'rotateX(0deg) rotateY(0deg)';
+    });
+  }
+
+  if (marqueeTrack) {
+    marqueeTrack.innerHTML = '';
+    const items = [...MARQUEE_TILES, ...MARQUEE_TILES];
+    items.forEach((tile, idx) => {
+      const pill = document.createElement('div');
+      pill.className = `marquee-pill tone-${tile.tone}`;
+      pill.style.setProperty('--wave-delay', `${(-idx * 0.45).toFixed(2)}s`);
+      pill.innerHTML = `
+        <span class="marquee-icon-box" aria-hidden="true">${MARQUEE_ICONS[tile.icon] ?? MARQUEE_ICONS.ai}</span>
+        <div class="marquee-pill-copy">
+          <span class="marquee-pill-cat">${tile.category}</span>
+          <span class="marquee-pill-title">${tile.label}</span>
+        </div>
+      `;
+      marqueeTrack.appendChild(pill);
+    });
+  }
 }
 
-function initWorkSection(openProjectByIndex: (index: number) => void): void {
+/* ==========================================================================
+   SELECTED PROJECTS SIDE-BY-SIDE GALLERY + DRAG / CONTROLS + LIQUID HOVER
+   ========================================================================== */
+function initProjectsSection(openProjectByIndex: (index: number) => void): void {
   const track = document.getElementById('projects-track');
   const prevBtn = document.getElementById('projects-prev');
   const nextBtn = document.getElementById('projects-next');
   if (!track) return;
 
+  // 10-tooth notched industrial gear seal (masculine counterpart to reference scalloped sticker)
+  const gearSealSvg = `
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <path
+        d="M52 4 H68 L72 17 A40 40 0 0 1 83 22 L95 14 L106 25 L98 37 A40 40 0 0 1 103 48 L116 52 V68 L103 72 A40 40 0 0 1 98 83 L106 95 L95 106 L83 98 A40 40 0 0 1 72 103 L68 116 H52 L48 103 A40 40 0 0 1 37 98 L25 106 L14 95 L22 83 A40 40 0 0 1 17 72 L4 68 V52 L17 48 A40 40 0 0 1 22 37 L14 25 L25 14 L37 22 A40 40 0 0 1 48 17 Z"
+        fill="#0B0F14"
+        stroke="#FF5A1F"
+        stroke-width="2.5"
+        stroke-linejoin="round"
+      />
+    </svg>
+  `;
+
   track.innerHTML = '';
   PROJECTS.forEach((project, idx) => {
     const card = document.createElement('article');
-    card.className = 'work-card';
+    card.className = 'project-card';
+
     card.innerHTML = `
-      <div class="work-card-media">
+      <div class="project-gear-badge" aria-hidden="true">
+        ${gearSealSvg}
+        <span class="project-gear-badge-text">${project.badgeLine1}<br />${project.badgeLine2}</span>
+      </div>
+      <div class="project-thumb-wrap">
         <img src="${project.image}" alt="${project.imageAlt}" loading="lazy" decoding="async" />
       </div>
-      <div class="work-card-body">
-        <span class="work-card-meta">${project.organization} · ${project.year}</span>
-        <h3 class="work-card-title">${project.title}</h3>
-        <p class="work-card-summary">${project.summary}</p>
-        <button type="button" class="work-card-action" data-project-index="${idx}">
-          Read case study <span aria-hidden="true">→</span>
+      <div class="project-card-body">
+        <h3 class="project-card-title">${project.title}</h3>
+        <button type="button" class="view-project-btn" data-project-index="${idx}">
+          view project
         </button>
       </div>
     `;
+
     track.appendChild(card);
+
+    const thumbWrap = card.querySelector<HTMLElement>('.project-thumb-wrap');
+    if (thumbWrap) {
+      attachLiquidImageHover(thumbWrap);
+    }
   });
 
-  track.querySelectorAll<HTMLButtonElement>('.work-card-action').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      openProjectByIndex(Number(btn.dataset.projectIndex ?? 0));
-    });
-  });
-
-  // Smooth spring-like scroll step via Prev/Next buttons
-  let settleRaf = 0;
-  function animateScrollTo(targetLeft: number): void {
-    cancelAnimationFrame(settleRaf);
-    const maxScroll = Math.max(0, track!.scrollWidth - track!.clientWidth);
-    const clamped = Math.max(0, Math.min(maxScroll, targetLeft));
-
-    const step = () => {
-      const diff = clamped - track!.scrollLeft;
-      if (Math.abs(diff) < 0.8) {
-        track!.scrollLeft = clamped;
-        return;
-      }
-      track!.scrollLeft += diff * 0.16;
-      settleRaf = requestAnimationFrame(step);
-    };
-    settleRaf = requestAnimationFrame(step);
-  }
-
-  const getStepWidth = () => {
-    const card = track.querySelector<HTMLElement>('.work-card');
-    return card ? card.offsetWidth + 20 : 480;
+  // Prev / Next gallery navigation
+  const getScrollStep = () => {
+    const firstCard = track.querySelector<HTMLElement>('.project-card');
+    return firstCard ? firstCard.offsetWidth + 28 : 560;
   };
 
   prevBtn?.addEventListener('click', () => {
-    animateScrollTo(track.scrollLeft - getStepWidth());
+    track.scrollBy({ left: -getScrollStep(), behavior: 'smooth' });
   });
 
   nextBtn?.addEventListener('click', () => {
-    animateScrollTo(track.scrollLeft + getStepWidth());
+    track.scrollBy({ left: getScrollStep(), behavior: 'smooth' });
   });
 
-  // Direct 1:1 desktop pointer drag with Apple momentum projection on release
-  let dragging = false;
+  // Pointer drag-to-scroll on desktop gallery
+  let isDown = false;
+  let hasDragged = false;
   let startX = 0;
-  let startScroll = 0;
-  const samples: Array<{ x: number; t: number }> = [];
+  let startScrollLeft = 0;
 
   track.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse') return;
     if ((e.target as HTMLElement).closest('button, a')) return;
-    cancelAnimationFrame(settleRaf);
-    dragging = true;
+    isDown = true;
+    hasDragged = false;
     startX = e.clientX;
-    startScroll = track.scrollLeft;
-    samples.length = 0;
-    samples.push({ x: e.clientX, t: performance.now() });
-    track.classList.add('is-dragging');
+    startScrollLeft = track.scrollLeft;
     track.setPointerCapture(e.pointerId);
   });
 
   track.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+    if (!isDown) return;
     const dx = e.clientX - startX;
-    track.scrollLeft = startScroll - dx;
-    const now = performance.now();
-    samples.push({ x: e.clientX, t: now });
-    if (samples.length > 6) samples.shift();
+    if (Math.abs(dx) > 4) {
+      hasDragged = true;
+      track.classList.add('is-dragging');
+    }
+    if (hasDragged) {
+      track.scrollLeft = startScrollLeft - dx;
+    }
   });
 
-  const endDrag = (e: PointerEvent) => {
-    if (!dragging) return;
-    dragging = false;
+  const endDrag = () => {
+    isDown = false;
     track.classList.remove('is-dragging');
-    try {
-      track.releasePointerCapture(e.pointerId);
-    } catch {
-      // ignore
-    }
-
-    if (samples.length >= 2) {
-      const first = samples[0];
-      const last = samples[samples.length - 1];
-      const dtSec = Math.max((last.t - first.t) / 1000, 0.016);
-      const velocityPxPerSec = (first.x - last.x) / dtSec; // scroll direction
-      if (Math.abs(velocityPxPerSec) > 120) {
-        const projected = track.scrollLeft + projectMomentum(velocityPxPerSec, 0.994);
-        animateScrollTo(projected);
-      }
-    }
   };
 
   track.addEventListener('pointerup', endDrag);
   track.addEventListener('pointercancel', endDrag);
+
+  track.querySelectorAll<HTMLButtonElement>('.view-project-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.projectIndex ?? 0);
+      openProjectByIndex(idx);
+    });
+  });
 }
 
 /* ==========================================================================
-   3. SEGMENTED CAPABILITIES PANEL (INTERRUPTIBLE SLIDING INDICATOR)
+   SERVICES SECTION (6 ALTERNATING CARDS + 3D MODULAR AUTOMATION REACTOR)
    ========================================================================== */
-function initCapabilitiesSection(): void {
-  const tabsContainer = document.getElementById('capability-tabs');
-  const indicator = document.getElementById('capability-indicator');
-  const panel = document.getElementById('capability-panel');
-  if (!tabsContainer || !indicator || !panel) return;
+function initServicesSection(): void {
+  const container = document.getElementById('services-cards');
+  const sectionEl = document.getElementById('services');
+  const gearCanvas = document.getElementById('gear-canvas') as HTMLCanvasElement | null;
 
-  let activeIdx = 0;
-  const tabBtns: HTMLButtonElement[] = CAPABILITY_DOMAINS.map((domain, idx) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `segmented-tab${idx === 0 ? ' is-active' : ''}`;
-    btn.setAttribute('role', 'tab');
-    btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
-    btn.textContent = domain.tabLabel;
-    btn.addEventListener('click', () => activateTab(idx));
-    tabsContainer.appendChild(btn);
-    return btn;
+  if (container) {
+    container.innerHTML = '';
+    SERVICES.forEach((service, idx) => {
+      const card = document.createElement('article');
+      card.className = `service-card side-${service.side}`;
+
+      const pillsHtml = service.pills
+        .map(
+          (pill) =>
+            `<span class="service-pill tone-${pill.tone}" style="--pill-angle: ${pill.angle}deg">${pill.label}</span>`
+        )
+        .join('');
+
+      card.innerHTML = `
+        <div>
+          <span class="service-card-index">0${idx + 1} // CAPABILITY</span>
+          <h3 class="service-card-title">${service.title}</h3>
+          <p class="service-card-desc">${service.description}</p>
+        </div>
+        <div class="service-pills">${pillsHtml}</div>
+      `;
+
+      container.appendChild(card);
+
+      if (!prefersReducedMotion()) {
+        const startRotation = service.side === 'left' ? -6 : 6;
+        gsap.fromTo(
+          card,
+          { rotate: startRotation, y: 44 },
+          {
+            rotate: 0,
+            y: 0,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 90%',
+              end: 'center 52%',
+              scrub: 0.6,
+            },
+          }
+        );
+
+        // Crisp exponential ease-out pill cascade (zero bounce overshoot)
+        const pills = card.querySelectorAll('.service-pill');
+        gsap.fromTo(
+          pills,
+          { y: -22, opacity: 0, scale: 0.94 },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.38,
+            stagger: 0.045,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 78%',
+              once: true,
+            },
+          }
+        );
+      } else {
+        card.style.transform = 'none';
+      }
+    });
+  }
+
+  if (gearCanvas && sectionEl) {
+    initGearScene(gearCanvas, sectionEl);
+  }
+}
+
+/* ==========================================================================
+   ARCHIVE & CERTIFICATIONS (9-TILE SCROLL BURST + LIQUID IMAGE HOVER)
+   ========================================================================== */
+function initArchiveSection(): void {
+  const sectionEl = document.getElementById('archive');
+  const fieldEl = document.getElementById('archive-burst-field');
+  if (!sectionEl || !fieldEl) return;
+
+  fieldEl.innerHTML = '';
+  const tileEls: Array<{ el: HTMLElement; tx: number; ty: number; rot: number; isCenter: boolean }> = [];
+
+  ARCHIVE_TILES.forEach((tile) => {
+    const isCenter = tile.id === 'cred-bsit';
+    const el = document.createElement('div');
+    if (tile.kind === 'image') {
+      el.className = 'archive-tile archive-tile-image';
+      el.innerHTML = `
+        <img src="${tile.src}" alt="${tile.alt}" loading="lazy" decoding="async" />
+        <span class="archive-tile-caption">${tile.caption}</span>
+      `;
+      attachLiquidImageHover(el);
+    } else {
+      el.className = `archive-tile archive-tile-credential accent-${tile.accent}${isCenter ? ' is-center' : ''}`;
+      el.innerHTML = `
+        <div>
+          <span class="cred-issuer">${tile.issuer}</span>
+          <h3 class="cred-title">${tile.title}</h3>
+          <p class="cred-detail">${tile.detail}</p>
+        </div>
+        <span class="cred-year">${tile.year}</span>
+      `;
+    }
+
+    fieldEl.appendChild(el);
+    tileEls.push({ el, tx: tile.tx, ty: tile.ty, rot: tile.rot, isCenter });
   });
 
-  function positionIndicator(idx: number): void {
-    const btn = tabBtns[idx];
-    if (!btn) return;
-    indicator!.style.width = `${btn.offsetWidth}px`;
-    indicator!.style.transform = `translateX(${btn.offsetLeft - 5}px)`;
-  }
+  const mm = gsap.matchMedia();
+  mm.add('(min-width: 769px)', () => {
+    if (prefersReducedMotion()) {
+      tileEls.forEach(({ el, tx, ty, rot }) => {
+        gsap.set(el, {
+          x: `${tx}vw`,
+          y: `${ty}vh`,
+          rotate: rot,
+          scale: 1,
+          opacity: 1,
+        });
+      });
+      return;
+    }
 
-  function renderPanel(idx: number): void {
-    const domain = CAPABILITY_DOMAINS[idx];
-    panel!.innerHTML = `
-      <div>
-        <h3 class="cap-panel-title">${domain.title}</h3>
-        <p class="cap-panel-desc">${domain.description}</p>
-      </div>
-      <div class="cap-tools-wrap">
-        <span class="cap-tools-label">Core Stack</span>
-        <div class="cap-tools-list">
-          ${domain.tools.map((t) => `<span class="cap-tool-chip">${t}</span>`).join('')}
-        </div>
-      </div>
-    `;
-  }
-
-  function activateTab(idx: number): void {
-    activeIdx = idx;
-    tabBtns.forEach((b, i) => {
-      const on = i === idx;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: sectionEl,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 0.75,
+      },
     });
-    positionIndicator(idx);
-    renderPanel(idx);
-  }
 
-  renderPanel(0);
-  requestAnimationFrame(() => positionIndicator(0));
-  window.addEventListener('resize', () => positionIndicator(activeIdx), { passive: true });
+    tileEls.forEach(({ el, tx, ty, rot, isCenter }) => {
+      if (isCenter) {
+        gsap.set(el, { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 });
+        return;
+      }
+      tl.fromTo(
+        el,
+        {
+          x: 0,
+          y: 0,
+          scale: 0.84,
+          rotate: 0,
+          opacity: 0,
+        },
+        {
+          x: `${tx}vw`,
+          y: `${ty}vh`,
+          scale: 1,
+          rotate: rot,
+          opacity: 1,
+          ease: 'power2.out',
+        },
+        0
+      );
+    });
+  });
 }
 
 /* ==========================================================================
-   4. CREDENTIALS & EDUCATION GRID
-   ========================================================================== */
-function initCredentialsSection(): void {
-  const grid = document.getElementById('credentials-grid');
-  if (!grid) return;
-
-  const creds = ARCHIVE_TILES.filter((t) => t.kind === 'credential');
-  grid.innerHTML = creds
-    .map(
-      (c) => `
-      <article class="surface-card cred-card">
-        <div>
-          <span class="cred-issuer">${c.issuer}</span>
-          <h3 class="cred-title">${c.title}</h3>
-          <p class="cred-detail">${c.detail}</p>
-        </div>
-        <span class="cred-year">${c.year}</span>
-      </article>
-    `
-    )
-    .join('');
-}
-
-/* ==========================================================================
-   5. CONTACT FORM (NETLIFY FORMS + INLINE VALIDATION)
+   CONTACT FORM (NETLIFY-READY WITH INSTANT CLIENT CONFIRMATION)
    ========================================================================== */
 function initContactForm(): void {
   const form = document.getElementById('contact-form') as HTMLFormElement | null;
   const feedback = document.getElementById('contact-feedback');
   const submitBtn = document.getElementById('contact-submit') as HTMLButtonElement | null;
-  if (!form || !feedback || !submitBtn) return;
 
-  const requiredFields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[required]');
-  requiredFields.forEach((field) => {
-    field.addEventListener('input', () => {
-      if (field.checkValidity()) {
-        field.classList.remove('is-invalid');
-      }
-    });
-  });
+  if (!form || !feedback || !submitBtn) return;
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    let firstInvalid: HTMLElement | null = null;
-
-    requiredFields.forEach((field) => {
-      const valid = field.checkValidity() && field.value.trim().length > 0;
-      field.classList.toggle('is-invalid', !valid);
-      if (!valid && !firstInvalid) firstInvalid = field;
-    });
-
-    if (firstInvalid) {
-      feedback.textContent = 'Please complete the highlighted fields before sending.';
-      feedback.className = 'form-feedback is-error';
-      (firstInvalid as HTMLElement).focus();
-      return;
-    }
-
     const formData = new FormData(form);
     const name = String(formData.get('name') ?? '').trim();
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Sending...';
     feedback.textContent = '';
-    feedback.className = 'form-feedback';
 
     try {
       const encoded = new URLSearchParams();
-      formData.forEach((value, key) => encoded.append(key, String(value)));
+      formData.forEach((value, key) => {
+        encoded.append(key, String(value));
+      });
 
       await fetch('/', {
         method: 'POST',
@@ -398,22 +591,22 @@ function initContactForm(): void {
         // Local dev preview fallback
       });
 
-      feedback.textContent = `Thanks${name ? `, ${name}` : ''}. Your inquiry has been received — John Rey will reply shortly.`;
-      feedback.className = 'form-feedback is-success';
+      feedback.textContent = `Thanks${name ? `, ${name}` : ''}! Your inquiry has been received. John Rey will reply shortly.`;
       form.reset();
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Send Inquiry';
+      submitBtn.textContent = 'Start a Project With Me';
     }
   });
 }
 
 /* ==========================================================================
-   6. INTERACTIVE MECHANICAL LAB
+   INTERACTIVE 2D PHYSICS FOOTER
    ========================================================================== */
-function initLab(): void {
+function initFooter(): void {
   const canvas = document.getElementById('footer-physics-canvas') as HTMLCanvasElement | null;
   const stage = document.getElementById('footer-physics-stage');
+
   if (canvas && stage) {
     initFooterPlayground(canvas, stage);
   }
@@ -425,12 +618,13 @@ function initLab(): void {
 function boot(): void {
   initNavDrawer();
   const projectModal = initProjectModal(PROJECTS);
-  initHeroShowcase();
-  initWorkSection(projectModal.openProjectByIndex);
-  initCapabilitiesSection();
-  initCredentialsSection();
+  initHeroSlideshow();
+  initAboutSection();
+  initProjectsSection(projectModal.openProjectByIndex);
+  initServicesSection();
+  initArchiveSection();
   initContactForm();
-  initLab();
+  initFooter();
 }
 
 if (document.readyState === 'loading') {
