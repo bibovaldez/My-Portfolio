@@ -5,11 +5,11 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 import {
-  ARCHIVE_TILES,
   HERO_SLIDES,
   MARQUEE_TILES,
   PROFILE,
   PROJECTS,
+  ROLE_SKILL_CERTS,
   SERVICES,
 } from './data/resume';
 import { initNavDrawer, initProjectModal } from './components/modals';
@@ -22,44 +22,6 @@ gsap.registerPlugin(ScrollTrigger);
 
 const prefersReducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/* ==========================================================================
-   SHARED SVG LIQUID DISPLACEMENT HOVER RIPPLE (PROJECT & ARCHIVE IMAGES)
-   ========================================================================== */
-let activeLiquidTween: gsap.core.Tween | null = null;
-let activeLiquidImg: HTMLImageElement | null = null;
-
-function attachLiquidImageHover(wrapper: HTMLElement): void {
-  const img = wrapper.querySelector('img');
-  const dispMap = document.getElementById('liquid-disp');
-  if (!img || !dispMap) return;
-
-  wrapper.addEventListener('pointerenter', () => {
-    if (prefersReducedMotion()) return;
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-
-    if (activeLiquidImg && activeLiquidImg !== img) {
-      activeLiquidImg.classList.remove('is-liquid-hovering');
-    }
-    activeLiquidTween?.kill();
-    activeLiquidImg = img;
-    img.classList.add('is-liquid-hovering');
-
-    activeLiquidTween = gsap.fromTo(
-      dispMap,
-      { attr: { scale: 28 } },
-      {
-        attr: { scale: 0 },
-        duration: 0.62,
-        ease: 'power3.out',
-        onComplete: () => {
-          img.classList.remove('is-liquid-hovering');
-          if (activeLiquidImg === img) activeLiquidImg = null;
-        },
-      }
-    );
-  });
-}
 
 /* ==========================================================================
    HERO WEBGL LIQUID SLIDESHOW & HOVER-TRIGGERED 6-THUMBNAIL SCRUBBER
@@ -304,35 +266,45 @@ function initProjectsSection(openProjectByIndex: (index: number) => void): void 
   `;
 
   track.innerHTML = '';
-  PROJECTS.forEach((project, idx) => {
-    const card = document.createElement('article');
-    card.className = 'project-card';
+  const renderProjectSet = (isClone: boolean) => {
+    PROJECTS.forEach((project, idx) => {
+      const card = document.createElement('article');
+      card.className = 'project-card';
+      if (isClone) {
+        card.setAttribute('aria-hidden', 'true');
+        card.dataset.clone = 'true';
+      }
 
-    card.innerHTML = `
-      <div class="project-gear-badge" aria-hidden="true">
-        ${gearSealSvg}
-        <span class="project-gear-badge-text">${project.badgeLine1}<br />${project.badgeLine2}</span>
-      </div>
-      <div class="project-thumb-wrap">
-        <img src="${project.image}" alt="${project.imageAlt}" loading="lazy" decoding="async" />
-      </div>
-      <div class="project-card-body">
-        <h3 class="project-card-title">${project.title}</h3>
-        <button type="button" class="view-project-btn" data-project-index="${idx}">
-          view project
-        </button>
-      </div>
-    `;
+      card.innerHTML = `
+        <div class="project-gear-badge" aria-hidden="true">
+          ${gearSealSvg}
+          <span class="project-gear-badge-text">${project.badgeLine1}<br />${project.badgeLine2}</span>
+        </div>
+        <div class="project-thumb-wrap">
+          <img src="${project.image}" alt="${isClone ? '' : project.imageAlt}" loading="lazy" decoding="async" />
+        </div>
+        <div class="project-card-body">
+          <h3 class="project-card-title">${project.title}</h3>
+          <button type="button" class="view-project-btn" data-project-index="${idx}"${isClone ? ' tabindex="-1"' : ''}>
+            view project
+          </button>
+        </div>
+      `;
 
-    track.appendChild(card);
+      track.appendChild(card);
+    });
+  };
+  renderProjectSet(false);
+  renderProjectSet(true);
 
-    const thumbWrap = card.querySelector<HTMLElement>('.project-thumb-wrap');
-    if (thumbWrap) {
-      attachLiquidImageHover(thumbWrap);
-    }
-  });
+  const getLoopWidth = (): number => {
+    const cards = track.querySelectorAll<HTMLElement>('.project-card');
+    const first = cards[0];
+    const firstClone = cards[PROJECTS.length];
+    return first && firstClone ? firstClone.offsetLeft - first.offsetLeft : 0;
+  };
 
-  // Prev / Next gallery navigation
+  // Prev / Next gallery nudges
   const getScrollStep = () => {
     const firstCard = track.querySelector<HTMLElement>('.project-card');
     return firstCard ? firstCard.offsetWidth + 28 : 560;
@@ -346,11 +318,76 @@ function initProjectsSection(openProjectByIndex: (index: number) => void): void 
     track.scrollBy({ left: getScrollStep(), behavior: 'smooth' });
   });
 
-  // Pointer drag-to-scroll on desktop gallery
+  // Seamless auto-rolling horizontal side loop (pauses on hover/focus/touch/offscreen)
+  const ROLL_SPEED = 48;
+  let rollPos = track.scrollLeft;
+  let hoverPaused = false;
+  let touchPaused = false;
+  let focusPaused = false;
+  let offscreen = true;
+  let touchResumeTimer: number | undefined;
   let isDown = false;
   let hasDragged = false;
   let startX = 0;
   let startScrollLeft = 0;
+  let lastT = performance.now();
+
+  const rollTick = (now: number) => {
+    const dt = Math.min((now - lastT) / 1000, 0.05);
+    lastT = now;
+    const loop = getLoopWidth();
+    if (loop > 0 && !prefersReducedMotion()) {
+      if (Math.abs(track.scrollLeft - rollPos) > 1.5) {
+        rollPos = track.scrollLeft;
+      }
+      if (!hoverPaused && !touchPaused && !focusPaused && !offscreen && !isDown) {
+        rollPos += ROLL_SPEED * dt;
+      }
+      if (rollPos >= loop) rollPos -= loop;
+      else if (rollPos < 0) rollPos += loop;
+      if (Math.abs(track.scrollLeft - rollPos) > 0.01) {
+        track.scrollLeft = rollPos;
+      }
+    }
+    requestAnimationFrame(rollTick);
+  };
+  requestAnimationFrame(rollTick);
+
+  new IntersectionObserver(
+    (entries) => {
+      offscreen = !(entries[0]?.isIntersecting ?? false);
+    },
+    { threshold: 0.1 }
+  ).observe(track);
+
+  track.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'mouse') hoverPaused = true;
+  });
+  track.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse') hoverPaused = false;
+  });
+  track.addEventListener('focusin', () => {
+    focusPaused = true;
+  });
+  track.addEventListener('focusout', () => {
+    focusPaused = false;
+  });
+  track.addEventListener(
+    'touchstart',
+    () => {
+      touchPaused = true;
+      window.clearTimeout(touchResumeTimer);
+    },
+    { passive: true }
+  );
+  const resumeTouch = () => {
+    window.clearTimeout(touchResumeTimer);
+    touchResumeTimer = window.setTimeout(() => {
+      touchPaused = false;
+    }, 1800);
+  };
+  track.addEventListener('touchend', resumeTouch, { passive: true });
+  track.addEventListener('touchcancel', resumeTouch, { passive: true });
 
   track.addEventListener('pointerdown', (e) => {
     if ((e.target as HTMLElement).closest('button, a')) return;
@@ -470,91 +507,64 @@ function initServicesSection(): void {
 }
 
 /* ==========================================================================
-   ARCHIVE & CERTIFICATIONS (9-TILE SCROLL BURST + LIQUID IMAGE HOVER)
+   ARCHIVE — 9 ROLE SKILLS WITH LINKEDIN CERTIFICATION HOVER REVEAL
    ========================================================================== */
 function initArchiveSection(): void {
-  const sectionEl = document.getElementById('archive');
   const fieldEl = document.getElementById('archive-burst-field');
-  if (!sectionEl || !fieldEl) return;
+  if (!fieldEl) return;
 
   fieldEl.innerHTML = '';
-  const tileEls: Array<{ el: HTMLElement; tx: number; ty: number; rot: number; isCenter: boolean }> = [];
+  ROLE_SKILL_CERTS.forEach((item) => {
+    const card = document.createElement('article');
+    card.className = `skill-cert-card accent-${item.accent}`;
+    card.tabIndex = 0;
 
-  ARCHIVE_TILES.forEach((tile) => {
-    const isCenter = tile.id === 'cred-bsit';
-    const el = document.createElement('div');
-    if (tile.kind === 'image') {
-      el.className = 'archive-tile archive-tile-image';
-      el.innerHTML = `
-        <img src="${tile.src}" alt="${tile.alt}" loading="lazy" decoding="async" />
-        <span class="archive-tile-caption">${tile.caption}</span>
-      `;
-      attachLiquidImageHover(el);
-    } else {
-      el.className = `archive-tile archive-tile-credential accent-${tile.accent}${isCenter ? ' is-center' : ''}`;
-      el.innerHTML = `
-        <div>
-          <span class="cred-issuer">${tile.issuer}</span>
-          <h3 class="cred-title">${tile.title}</h3>
-          <p class="cred-detail">${tile.detail}</p>
+    card.innerHTML = `
+      <div class="skill-cert-front">
+        <div class="skill-cert-top">
+          <span class="skill-cert-num">${item.index} // SKILL</span>
+          <span class="skill-cert-domain">${item.domain}</span>
         </div>
-        <span class="cred-year">${tile.year}</span>
-      `;
-    }
+        <div>
+          <h3 class="skill-cert-role">${item.roleSkill}</h3>
+          <p class="skill-cert-summary">${item.summary}</p>
+        </div>
+        <div class="skill-cert-hint">
+          <span>${item.issuer}</span>
+          <span class="skill-cert-hint-tag">HOVER FOR CERT →</span>
+        </div>
+      </div>
 
-    fieldEl.appendChild(el);
-    tileEls.push({ el, tx: tile.tx, ty: tile.ty, rot: tile.rot, isCenter });
-  });
+      <div class="skill-cert-overlay" aria-label="LinkedIn verified certificate">
+        <div>
+          <span class="cert-overlay-badge">● LINKEDIN VERIFIED · ${item.issued}</span>
+          <h4 class="cert-overlay-title">${item.certTitle}</h4>
+        </div>
+        <div class="cert-overlay-meta">
+          <span>Issuer: ${item.issuer}</span>
+          ${item.credentialId ? `<span class="cert-overlay-id">Credential ID: ${item.credentialId}</span>` : ''}
+        </div>
+        <div class="cert-overlay-skills">
+          ${item.skills.map((s) => `<span class="cert-overlay-skill-pill">${s}</span>`).join('')}
+        </div>
+        <a
+          href="${item.verifyUrl}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="cert-verify-link"
+        >
+          <span>Show Credential on LinkedIn</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    `;
 
-  const mm = gsap.matchMedia();
-  mm.add('(min-width: 769px)', () => {
-    if (prefersReducedMotion()) {
-      tileEls.forEach(({ el, tx, ty, rot }) => {
-        gsap.set(el, {
-          x: `${tx}vw`,
-          y: `${ty}vh`,
-          rotate: rot,
-          scale: 1,
-          opacity: 1,
-        });
-      });
-      return;
-    }
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: sectionEl,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 0.75,
-      },
+    card.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a')) return;
+      card.classList.toggle('is-flipped');
     });
 
-    tileEls.forEach(({ el, tx, ty, rot, isCenter }) => {
-      if (isCenter) {
-        gsap.set(el, { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 });
-        return;
-      }
-      tl.fromTo(
-        el,
-        {
-          x: 0,
-          y: 0,
-          scale: 0.84,
-          rotate: 0,
-          opacity: 0,
-        },
-        {
-          x: `${tx}vw`,
-          y: `${ty}vh`,
-          scale: 1,
-          rotate: rot,
-          opacity: 1,
-          ease: 'power2.out',
-        },
-        0
-      );
-    });
+    fieldEl.appendChild(card);
   });
 }
 

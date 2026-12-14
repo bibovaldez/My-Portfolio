@@ -350,6 +350,140 @@ export const SERVICES: ServiceCardData[] = [
   },
 ];
 
+export interface RoleSkillCert {
+  index: string;
+  roleSkill: string;
+  domain: string;
+  summary: string;
+  certTitle: string;
+  issuer: string;
+  issued: string;
+  credentialId?: string;
+  skills: string[];
+  verifyUrl: string;
+  accent: 'orange' | 'blue' | 'titanium';
+}
+
+export const LINKEDIN_CERTS_URL =
+  'https://www.linkedin.com/in/johnreyvaldez/details/certifications/';
+
+export const ROLE_SKILL_CERTS: RoleSkillCert[] = [
+  {
+    index: '01',
+    roleSkill: 'Network Security & Firewalls',
+    domain: 'SECURITY & INFRASTRUCTURE',
+    summary: 'Securing enterprise networks, firewall rules, access controls, and threat defense.',
+    certTitle: 'Network Security',
+    issuer: 'Cisco Learning and Certifications',
+    issued: 'Issued Jan 2025',
+    skills: ['Network Security', 'Firewalls', 'Access Control'],
+    verifyUrl: LINKEDIN_CERTS_URL,
+    accent: 'blue',
+  },
+  {
+    index: '02',
+    roleSkill: 'Enterprise Network Defense',
+    domain: 'IT SPECIALIST',
+    summary: 'Verified security posture auditing, vulnerability mitigation, and perimeter defense.',
+    certTitle: 'IT Specialist - Network Security',
+    issuer: 'Certiport · A Pearson Vue Business',
+    issued: 'Issued Dec 2024',
+    skills: ['Networking', 'Network Security', 'Security Ops'],
+    verifyUrl: LINKEDIN_CERTS_URL,
+    accent: 'orange',
+  },
+  {
+    index: '03',
+    roleSkill: 'Data Protection & Encryption',
+    domain: 'DATA SECURITY',
+    summary: 'Protecting sensitive business and client data across cloud CRMs and web apps.',
+    certTitle: 'Data Security',
+    issuer: 'Cisco Learning and Certifications',
+    issued: 'Issued Nov 2024',
+    credentialId: 'VX5G94NS9TKO',
+    skills: ['Data Security', 'Encryption', 'Compliance'],
+    verifyUrl: LINKEDIN_CERTS_URL,
+    accent: 'titanium',
+  },
+  {
+    index: '04',
+    roleSkill: 'Python Data & QA Automation',
+    domain: 'SCRIPTING & QA',
+    summary: 'Building structured Python pipelines, webhook parsers, and automated media QA checks.',
+    certTitle: 'Python Data Structures',
+    issuer: 'University of Michigan',
+    issued: 'Issued Oct 2024',
+    credentialId: 'WSD3L1BVM8ZY',
+    skills: ['Python', 'Data Structures', 'Automation'],
+    verifyUrl: LINKEDIN_CERTS_URL,
+    accent: 'orange',
+  },
+  {
+    index: '05',
+    roleSkill: 'Workflow Scripting & APIs',
+    domain: 'PROGRAMMING',
+    summary: 'Connecting REST APIs, webhooks, GHL flows, and AI tools with clean scripting.',
+    certTitle: 'Programming for Everybody (Getting Started with Python)',
+    issuer: 'University of Michigan',
+    issued: 'Issued Oct 2024',
+    credentialId: 'LMERGA4AEGH6',
+    skills: ['Python', 'Scripting', 'API Workflows'],
+    verifyUrl: LINKEDIN_CERTS_URL,
+    accent: 'blue',
+  },
+  {
+    index: '06',
+    roleSkill: 'Core IT & Systems Architecture',
+    domain: 'ENTERPRISE FOUNDATIONS',
+    summary: 'Bridging cloud SaaS, databases, and internal operations for reliable daily delivery.',
+    certTitle: 'Information Technology Fundamentals',
+    issuer: 'IBM',
+    issued: 'Issued Jun 2024',
+    skills: ['IT Fundamentals', 'Systems', 'Cloud Ops'],
+    verifyUrl: LINKEDIN_CERTS_URL,
+    accent: 'titanium',
+  },
+  {
+    index: '07',
+    roleSkill: 'System Admin & Azure / Hybrid AD',
+    domain: 'CLOUD & INFRASTRUCTURE',
+    summary: 'Managing global accounts, distribution lists, software licensing, and IT infrastructure.',
+    certTitle: 'System Administration and IT Infrastructure Services',
+    issuer: 'Google',
+    issued: 'Issued Dec 2023',
+    credentialId: 'LXAMUEDTL28R',
+    skills: ['SysAdmin', 'IT Infrastructure', 'Technical Support'],
+    verifyUrl: LINKEDIN_CERTS_URL,
+    accent: 'blue',
+  },
+  {
+    index: '08',
+    roleSkill: 'OS Power User & Permissions',
+    domain: 'SYSTEMS OPERATIONS',
+    summary: 'Command-line administration, file permissions, virtual machines, and rapid triage.',
+    certTitle: 'Operating Systems and You: Becoming a Power User',
+    issuer: 'Google',
+    issued: 'Issued Nov 2023',
+    credentialId: '36A9B5ULV9ZE',
+    skills: ['OS Administration', 'Technical Support', 'File Permissions'],
+    verifyUrl: LINKEDIN_CERTS_URL,
+    accent: 'orange',
+  },
+  {
+    index: '09',
+    roleSkill: 'Computer Networking & Tech Support',
+    domain: 'GLOBAL SERVICE DESK',
+    summary: 'First-line global troubleshooting, TCP/IP diagnostics, and cross-team escalation.',
+    certTitle: 'The Bits and Bytes of Computer Networking',
+    issuer: 'Google',
+    issued: 'Issued Mar 2023',
+    credentialId: '97RTDZ46CZP5',
+    skills: ['Computer Networking', 'Technical Support', 'Diagnostics'],
+    verifyUrl: LINKEDIN_CERTS_URL,
+    accent: 'titanium',
+  },
+];
+
 export const ARCHIVE_TILES: ArchiveTile[] = [
   {
     kind: 'image',

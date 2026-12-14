@@ -1,10 +1,10 @@
 /**
- * Interactive Mechanical Gear, Toothed Timing Belt & Speed-Slider Transmission Sandbox
- * - Fixed motorized 16T master drive gear ("AUTOMATION") controlled by a live RPM & direction slider
- * - 5 draggable gears of varied tooth counts & profiles (20T Bull Gear, 14T Pulley, 12T Spur, 10T Pulley, 8T High-Speed Pinion)
- * - Magnetic pitch-circle snapping + exact involute tooth-in-valley phase alignment (zero tooth collision)
- * - Dynamic circle-to-circle outer-tangent Toothed Timing Belts with moving belt teeth & user "+ BELT LINK" mode
- * - 1-click "AUTO-MESH 6/6" full transmission assembly & live connected telemetry readout
+ * Interactive Mechanical Workshop Sandbox (Gears, Ratios, Timing Belts, Spawner & Crank-Driven Piston/Gas)
+ * - Fixed motorized 16T master drive gear ("AUTOMATION") with live RPM & Reverse/Overdrive slider
+ * - Draggable gears of varied tooth counts (8T, 10T, 12T, 14T, 16T, 20T) + "+ ADD GEAR" spawner (up to 10 gears!)
+ * - Exact magnetic pitch-circle snapping + involute tooth-in-valley phase locking + live Gear Ratio callouts (e.g. 1.40:1)
+ * - Dynamic outer-tangent Toothed Timing Belts + "+ BELT LINK" tool
+ * - Crank-driven Reciprocating Piston, Cutaway Gas Combustion Chamber, Exhaust Gas Puffs & Live PSI Pressure Gauge
  */
 
 interface GearNode {
@@ -13,9 +13,9 @@ interface GearNode {
   teeth: number;
   color: string;
   hubColor: string;
-  textColor: string;
   style: 'motor' | 'bull' | 'pulley' | 'spur' | 'pinion';
   fixed: boolean;
+  isCrank?: boolean;
   x: number;
   y: number;
   targetX: number | null;
@@ -25,33 +25,32 @@ interface GearNode {
   rootR: number;
   pulleyR: number;
   angle: number;
-  omega: number; // rad/s
+  omega: number;
   powered: boolean;
-  homeRx: number;
-  homeRy: number;
+  ratioToMotor: number;
 }
 
 interface BeltLink {
   a: number;
   b: number;
-  phase: number; // linear travel in px for animated timing teeth
+  phase: number;
 }
 
-interface SparkParticle {
+interface GasParticle {
   x: number;
   y: number;
   vx: number;
   vy: number;
+  r: number;
   life: number;
   color: string;
 }
 
-const BASE_MOTOR_OMEGA = (90 * Math.PI * 2) / 60; // 90 RPM at 100% slider (9.424 rad/s -> scaled nicely for visual clarity)
-const VISUAL_RAD_SCALE = 0.22; // Keeps 90 RPM visually crisp & readable at 60fps
+const BASE_MOTOR_OMEGA = (90 * Math.PI * 2) / 60;
+const VISUAL_RAD_SCALE = 0.22;
 
 function shortestAngleDiff(current: number, target: number, period: number): number {
-  const diff = ((target - current) % period + period * 1.5) % period - period * 0.5;
-  return diff;
+  return (((target - current) % period) + period * 1.5) % period - period * 0.5;
 }
 
 function traceSpurGear(
@@ -95,11 +94,12 @@ export function initFooterPlayground(
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
 
-  // HUD Controls
   const speedSlider = document.getElementById('gear-speed-slider') as HTMLInputElement | null;
   const speedReadout = document.getElementById('gear-speed-readout');
   const telemetryEl = document.getElementById('gear-telemetry');
   const statusDot = document.getElementById('gear-status-dot');
+  const teethSelect = document.getElementById('gear-teeth-select') as HTMLSelectElement | null;
+  const addGearBtn = document.getElementById('gear-add-btn') as HTMLButtonElement | null;
   const beltBtn = document.getElementById('gear-belt-btn') as HTMLButtonElement | null;
   const autoMeshBtn = document.getElementById('gear-automesh-btn') as HTMLButtonElement | null;
   const resetBtn = document.getElementById('gear-reset-btn') as HTMLButtonElement | null;
@@ -117,180 +117,176 @@ export function initFooterPlayground(
   let lastH = 0;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
   let lastDpr = 0;
-  let modulePx = 9.5; // px per tooth module (pitchDiameter = teeth * modulePx)
+  let modulePx = 9.2;
+  let hudPad = 78;
 
-  let speedFactor = 1.0; // 1.0 = 90 RPM
+  let speedFactor = 1.0;
   let beltMode = false;
   let beltPendingIdx: number | null = null;
+  let customCounter = 1;
 
-  const gears: GearNode[] = [
-    {
-      id: 'automation',
-      label: 'AUTOMATION',
-      teeth: 16,
-      color: '#FF5A1F',
-      hubColor: '#0B0F14',
-      textColor: '#ECEEE9',
-      style: 'motor',
-      fixed: true,
-      x: 0,
-      y: 0,
-      targetX: null,
-      targetY: null,
-      pitchR: 0,
-      outerR: 0,
-      rootR: 0,
-      pulleyR: 0,
-      angle: 0,
-      omega: 0,
-      powered: true,
-      homeRx: 0.14,
-      homeRy: 0.58,
-    },
-    {
-      id: 'web-dev',
-      label: 'WEB DEV',
-      teeth: 14,
-      color: '#3B82F6',
-      hubColor: '#0B0F14',
-      textColor: '#ECEEE9',
-      style: 'pulley',
-      fixed: false,
-      x: 0,
-      y: 0,
-      targetX: null,
-      targetY: null,
-      pitchR: 0,
-      outerR: 0,
-      rootR: 0,
-      pulleyR: 0,
-      angle: 0,
-      omega: 0,
-      powered: false,
-      homeRx: 0.27,
-      homeRy: 0.58,
-    },
-    {
-      id: 'systems',
-      label: 'SYSTEMS',
-      teeth: 10,
-      color: '#ECEEE9',
-      hubColor: '#161E29',
-      textColor: '#0B0F14',
-      style: 'pulley',
-      fixed: false,
-      x: 0,
-      y: 0,
-      targetX: null,
-      targetY: null,
-      pitchR: 0,
-      outerR: 0,
-      rootR: 0,
-      pulleyR: 0,
-      angle: 0,
-      omega: 0,
-      powered: false,
-      homeRx: 0.52,
-      homeRy: 0.52,
-    },
-    {
-      id: 'azure-ops',
-      label: 'AZURE OPS',
-      teeth: 20,
-      color: '#ECEEE9',
-      hubColor: '#0B0F14',
-      textColor: '#0B0F14',
-      style: 'bull',
-      fixed: false,
-      x: 0,
-      y: 0,
-      targetX: null,
-      targetY: null,
-      pitchR: 0,
-      outerR: 0,
-      rootR: 0,
-      pulleyR: 0,
-      angle: 0,
-      omega: 0,
-      powered: false,
-      homeRx: 0.71,
-      homeRy: 0.61,
-    },
-    {
-      id: 'ghl-crm',
-      label: 'GHL CRM',
-      teeth: 12,
-      color: '#3B82F6',
-      hubColor: '#0B0F14',
-      textColor: '#ECEEE9',
-      style: 'spur',
-      fixed: false,
-      x: 0,
-      y: 0,
-      targetX: null,
-      targetY: null,
-      pitchR: 0,
-      outerR: 0,
-      rootR: 0,
-      pulleyR: 0,
-      angle: 0,
-      omega: 0,
-      powered: false,
-      homeRx: 0.85,
-      homeRy: 0.44,
-    },
-    {
-      id: 'ai-agents',
-      label: 'AI AGENTS',
-      teeth: 8,
-      color: '#FF5A1F',
-      hubColor: '#0B0F14',
-      textColor: '#ECEEE9',
-      style: 'pinion',
-      fixed: false,
-      x: 0,
-      y: 0,
-      targetX: null,
-      targetY: null,
-      pitchR: 0,
-      outerR: 0,
-      rootR: 0,
-      pulleyR: 0,
-      angle: 0,
-      omega: 0,
-      powered: false,
-      homeRx: 0.92,
-      homeRy: 0.72,
-    },
-  ];
+  function createBaseGears(): GearNode[] {
+    return [
+      {
+        id: 'automation',
+        label: 'AUTOMATION',
+        teeth: 16,
+        color: '#FF5A1F',
+        hubColor: '#0B0F14',
+        style: 'motor',
+        fixed: true,
+        x: 0,
+        y: 0,
+        targetX: null,
+        targetY: null,
+        pitchR: 0,
+        outerR: 0,
+        rootR: 0,
+        pulleyR: 0,
+        angle: 0,
+        omega: 0,
+        powered: true,
+        ratioToMotor: 1,
+      },
+      {
+        id: 'web-dev',
+        label: 'WEB DEV',
+        teeth: 14,
+        color: '#3B82F6',
+        hubColor: '#0B0F14',
+        style: 'pulley',
+        fixed: false,
+        x: 0,
+        y: 0,
+        targetX: null,
+        targetY: null,
+        pitchR: 0,
+        outerR: 0,
+        rootR: 0,
+        pulleyR: 0,
+        angle: 0,
+        omega: 0,
+        powered: false,
+        ratioToMotor: 0,
+      },
+      {
+        id: 'systems',
+        label: 'CRANK · PISTON',
+        teeth: 10,
+        color: '#ECEEE9',
+        hubColor: '#161E29',
+        style: 'pulley',
+        fixed: false,
+        isCrank: true,
+        x: 0,
+        y: 0,
+        targetX: null,
+        targetY: null,
+        pitchR: 0,
+        outerR: 0,
+        rootR: 0,
+        pulleyR: 0,
+        angle: 0,
+        omega: 0,
+        powered: false,
+        ratioToMotor: 0,
+      },
+      {
+        id: 'azure-ops',
+        label: 'AZURE OPS',
+        teeth: 20,
+        color: '#ECEEE9',
+        hubColor: '#0B0F14',
+        style: 'bull',
+        fixed: false,
+        x: 0,
+        y: 0,
+        targetX: null,
+        targetY: null,
+        pitchR: 0,
+        outerR: 0,
+        rootR: 0,
+        pulleyR: 0,
+        angle: 0,
+        omega: 0,
+        powered: false,
+        ratioToMotor: 0,
+      },
+      {
+        id: 'ghl-crm',
+        label: 'GHL CRM',
+        teeth: 12,
+        color: '#3B82F6',
+        hubColor: '#0B0F14',
+        style: 'spur',
+        fixed: false,
+        x: 0,
+        y: 0,
+        targetX: null,
+        targetY: null,
+        pitchR: 0,
+        outerR: 0,
+        rootR: 0,
+        pulleyR: 0,
+        angle: 0,
+        omega: 0,
+        powered: false,
+        ratioToMotor: 0,
+      },
+      {
+        id: 'ai-agents',
+        label: 'AI AGENTS',
+        teeth: 8,
+        color: '#FF5A1F',
+        hubColor: '#0B0F14',
+        style: 'pinion',
+        fixed: false,
+        x: 0,
+        y: 0,
+        targetX: null,
+        targetY: null,
+        pitchR: 0,
+        outerR: 0,
+        rootR: 0,
+        pulleyR: 0,
+        angle: 0,
+        omega: 0,
+        powered: false,
+        ratioToMotor: 0,
+      },
+    ];
+  }
 
-  // Start with a live Toothed Timing Belt between WEB DEV (14T) and SYSTEMS (10T)
+  let gears: GearNode[] = createBaseGears();
   let belts: BeltLink[] = [{ a: 1, b: 2, phase: 0 }];
-  const sparks: SparkParticle[] = [];
+  const gasParticles: GasParticle[] = [];
+  let prevCrankSin = 0;
+  let combustionFlash = 0;
 
   function computeRadii(): void {
-    const scaleByW = Math.min(1.08, Math.max(0.54, width / 1280));
-    const scaleByH = Math.min(1.08, Math.max(0.54, height / 440));
+    const scaleByW = Math.min(1.04, Math.max(0.48, width / 1320));
+    const scaleByH = Math.min(1.04, Math.max(0.48, height / 440));
     const s = Math.min(scaleByW, scaleByH);
-    modulePx = 10.2 * s;
+    modulePx = 9.6 * s;
 
     for (const g of gears) {
       g.pitchR = (g.teeth * modulePx) / 2;
       g.outerR = g.pitchR + 0.85 * modulePx;
-      g.rootR = Math.max(14, g.pitchR - 1.05 * modulePx);
+      g.rootR = Math.max(13, g.pitchR - 1.05 * modulePx);
       g.pulleyR = g.pitchR * 0.66;
     }
   }
 
-  function spawnSparks(x: number, y: number, color = '#FF5A1F', count = 10): void {
+  function spawnParticles(x: number, y: number, color: string, count: number, isGas = false): void {
     for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const spd = 40 + Math.random() * 110;
-      sparks.push({
-        x,
+      const a = isGas ? -Math.PI / 2 + (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2;
+      const spd = isGas ? 24 + Math.random() * 48 : 35 + Math.random() * 95;
+      gasParticles.push({
+        x: x + (Math.random() - 0.5) * 8,
         y,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
+        r: isGas ? 4 + Math.random() * 6 : 2.2,
         life: 1.0,
         color,
       });
@@ -298,86 +294,64 @@ export function initFooterPlayground(
   }
 
   function applyInitialLayout(): void {
+    gears = createBaseGears();
+    customCounter = 1;
     computeRadii();
-    const hudTopPad = 78;
-    const usableH = Math.max(180, height - hudTopPad);
+    const usableH = Math.max(180, height - hudPad);
+    const pistonZoneW = width < 700 ? 0 : 170;
+    const playW = width - pistonZoneW;
 
-    // Fixed Motor 16T on left
-    gears[0].x = Math.max(gears[0].outerR + 28, width * 0.14);
-    gears[0].y = hudTopPad + usableH * 0.52;
-    gears[0].targetX = null;
-    gears[0].targetY = null;
+    // 0: Fixed 16T Motor on left
+    gears[0].x = Math.max(gears[0].outerR + 24, playW * 0.13);
+    gears[0].y = hudPad + usableH * 0.56;
 
-    // Pre-mesh Gear 1 (WEB DEV 14T Pulley) straight to Motor 16T so the belt machine is LIVE immediately!
-    const meshDist01 = gears[0].pitchR + gears[1].pitchR;
-    const meshAngle01 = -0.18;
-    gears[1].x = gears[0].x + Math.cos(meshAngle01) * meshDist01;
-    gears[1].y = gears[0].y + Math.sin(meshAngle01) * meshDist01;
-    gears[1].targetX = null;
-    gears[1].targetY = null;
+    // 1: WEB DEV 14T meshed directly to Motor 16T
+    const d01 = gears[0].pitchR + gears[1].pitchR;
+    gears[1].x = gears[0].x + Math.cos(-0.14) * d01;
+    gears[1].y = gears[0].y + Math.sin(-0.14) * d01;
 
-    // Gear 2 (SYSTEMS 10T Pulley) driven across a stretched Timing Belt!
-    gears[2].x = Math.min(width - gears[2].outerR - 30, gears[1].x + Math.max(170, width * 0.21));
-    gears[2].y = hudTopPad + usableH * 0.44;
-    gears[2].targetX = null;
-    gears[2].targetY = null;
+    // 2: CRANK PISTON 10T pulley driven by Timing Belt (drives the Piston & Gas Cylinder!)
+    gears[2].x = Math.min(playW - gears[2].outerR - 20, gears[1].x + Math.max(140, playW * 0.26));
+    gears[2].y = hudPad + usableH * 0.56;
 
-    // Remaining 3 loose gears arranged cleanly on the right pegboard inviting drag-and-drop!
-    gears[3].x = Math.min(width - gears[3].outerR - 24, width * 0.69);
-    gears[3].y = hudTopPad + usableH * 0.56;
-    gears[3].targetX = null;
-    gears[3].targetY = null;
+    // Loose gears ready to drag & mesh
+    gears[3].x = Math.min(playW - gears[3].outerR - 18, playW * 0.78);
+    gears[3].y = hudPad + usableH * 0.62;
 
-    gears[4].x = Math.min(width - gears[4].outerR - 24, width * 0.83);
-    gears[4].y = hudTopPad + usableH * 0.36;
-    gears[4].targetX = null;
-    gears[4].targetY = null;
+    gears[4].x = Math.min(playW - gears[4].outerR - 18, playW * 0.48);
+    gears[4].y = hudPad + usableH * 0.28;
 
-    gears[5].x = Math.min(width - gears[5].outerR - 24, width * 0.91);
-    gears[5].y = hudTopPad + usableH * 0.68;
-    gears[5].targetX = null;
-    gears[5].targetY = null;
+    gears[5].x = Math.min(playW - gears[5].outerR - 18, playW * 0.92);
+    gears[5].y = hudPad + usableH * 0.3;
 
     belts = [{ a: 1, b: 2, phase: 0 }];
   }
 
   function triggerAutoMeshAll(): void {
     computeRadii();
-    const hudTopPad = 76;
-    const midY = hudTopPad + (height - hudTopPad) * 0.52;
-
-    // Build a complete 6-gear + timing-belt multi-stage transmission across the pegboard!
+    const pistonZoneW = width < 700 ? 0 : 170;
+    const playW = width - pistonZoneW;
     const x0 = gears[0].x;
     const y0 = gears[0].y;
 
-    // 1. WEB DEV (14T) meshes upper-right of AUTOMATION (16T)
     const d01 = gears[0].pitchR + gears[1].pitchR;
-    const a01 = -0.26;
-    const x1 = x0 + Math.cos(a01) * d01;
-    const y1 = y0 + Math.sin(a01) * d01;
+    const x1 = x0 + Math.cos(-0.22) * d01;
+    const y1 = y0 + Math.sin(-0.22) * d01;
 
-    // 2. GHL CRM (12T) meshes lower-right of AUTOMATION (16T)
     const d04 = gears[0].pitchR + gears[4].pitchR;
-    const a04 = 0.58;
-    const x4 = x0 + Math.cos(a04) * d04;
-    const y4 = y0 + Math.sin(a04) * d04;
+    const x4 = x0 + Math.cos(0.56) * d04;
+    const y4 = y0 + Math.sin(0.56) * d04;
 
-    // 3. SYSTEMS (10T) connected via Timing Belt to the right of WEB DEV (14T)
-    const beltSpan = Math.max(155, Math.min(width * 0.22, 270));
-    const x2 = Math.min(width * 0.56, x1 + beltSpan);
-    const y2 = midY - 16;
+    const x2 = Math.min(playW * 0.56, x1 + Math.max(145, playW * 0.22));
+    const y2 = y0;
 
-    // 4. AZURE OPS (20T Bull Gear) meshes right of SYSTEMS (10T)
     const d23 = gears[2].pitchR + gears[3].pitchR;
-    const a23 = 0.14;
-    const x3 = x2 + Math.cos(a23) * d23;
-    const y3 = y2 + Math.sin(a23) * d23;
+    const x3 = Math.min(playW - gears[3].outerR - 16, x2 + Math.cos(0.14) * d23);
+    const y3 = y2 + Math.sin(0.14) * d23;
 
-    // 5. AI AGENTS (8T High-Speed Pinion) meshes upper-right of AZURE OPS (20T)
     const d35 = gears[3].pitchR + gears[5].pitchR;
-    const a35 = -0.35;
-    const x5 = x3 + Math.cos(a35) * d35;
-    const y5 = y3 + Math.sin(a35) * d35;
+    const x5 = Math.min(playW - gears[5].outerR - 14, x3 + Math.cos(-0.42) * d35);
+    const y5 = y3 + Math.sin(-0.42) * d35;
 
     gears[1].targetX = x1;
     gears[1].targetY = y1;
@@ -393,7 +367,44 @@ export function initFooterPlayground(
     if (!belts.some((b) => (b.a === 1 && b.b === 2) || (b.a === 2 && b.b === 1))) {
       belts.push({ a: 1, b: 2, phase: 0 });
     }
-    spawnSparks(x3, y3, '#FF5A1F', 16);
+    spawnParticles(x3, y3, '#FF5A1F', 14);
+  }
+
+  function addCustomGear(): void {
+    if (gears.length >= 10) return;
+    const teeth = Number(teethSelect?.value ?? 12);
+    const palette: Array<{ color: string; style: GearNode['style'] }> = [
+      { color: '#FF5A1F', style: teeth <= 8 ? 'pinion' : 'spur' },
+      { color: '#3B82F6', style: 'pulley' },
+      { color: '#ECEEE9', style: teeth >= 18 ? 'bull' : 'spur' },
+    ];
+    const pick = palette[customCounter % palette.length];
+    const newGear: GearNode = {
+      id: `custom-${customCounter}`,
+      label: `STAGE ${customCounter}`,
+      teeth,
+      color: pick.color,
+      hubColor: '#0B0F14',
+      style: pick.style,
+      fixed: false,
+      x: Math.min(width - 180, width * 0.5 + (Math.random() - 0.5) * 140),
+      y: hudPad + 80 + Math.random() * Math.max(60, height - hudPad - 150),
+      targetX: null,
+      targetY: null,
+      pitchR: 0,
+      outerR: 0,
+      rootR: 0,
+      pulleyR: 0,
+      angle: 0,
+      omega: 0,
+      powered: false,
+      ratioToMotor: 0,
+    };
+    customCounter += 1;
+    gears.push(newGear);
+    computeRadii();
+    resolvePlacement(gears.length - 1, newGear.x, newGear.y);
+    spawnParticles(newGear.x, newGear.y, '#3B82F6', 12);
   }
 
   let draggingIdx: number | null = null;
@@ -401,13 +412,13 @@ export function initFooterPlayground(
   let dragOffsetX = 0;
   let dragOffsetY = 0;
   let snapPreviewPair: [number, number] | null = null;
-  let lastPoweredCount = 3;
 
   function clampToStage(g: GearNode, nx: number, ny: number): [number, number] {
+    const rightReserve = width < 700 ? 12 : 176;
     const minX = g.outerR + 14;
-    const maxX = Math.max(minX, width - g.outerR - 14);
-    const minY = 66 + g.outerR;
-    const maxY = Math.max(minY, height - g.outerR - 12);
+    const maxX = Math.max(minX, width - rightReserve - g.outerR);
+    const minY = hudPad + g.outerR;
+    const maxY = Math.max(minY, height - g.outerR - 22);
     return [Math.max(minX, Math.min(maxX, nx)), Math.max(minY, Math.min(maxY, ny))];
   }
 
@@ -416,7 +427,6 @@ export function initFooterPlayground(
     let [nx, ny] = clampToStage(g, rawX, rawY);
     snapPreviewPair = null;
 
-    // 1. Check magnetic pitch-circle snap to the nearest gear
     let bestSnapDist = Infinity;
     let snapX = nx;
     let snapY = ny;
@@ -445,7 +455,6 @@ export function initFooterPlayground(
       snapPreviewPair = [idx, snappedOther];
     }
 
-    // 2. Push apart any overlapping gears so two gears never overlap physically
     for (let pass = 0; pass < 2; pass++) {
       for (let j = 0; j < gears.length; j++) {
         if (j === idx) continue;
@@ -464,11 +473,11 @@ export function initFooterPlayground(
     [g.x, g.y] = clampToStage(g, nx, ny);
   }
 
-  // BFS Kinematic Drivetrain Solver (Exact Tooth Ratios + Belt Ratios + Tooth Phase Lock)
   function solveKinematics(dt: number): Array<[number, number]> {
     for (let i = 0; i < gears.length; i++) {
       gears[i].powered = i === 0;
       gears[i].omega = i === 0 ? BASE_MOTOR_OMEGA * speedFactor : 0;
+      gears[i].ratioToMotor = i === 0 ? 1 : 0;
     }
 
     const activeMeshPairs: Array<[number, number]> = [];
@@ -479,7 +488,6 @@ export function initFooterPlayground(
       const currIdx = queue.shift()!;
       const curr = gears[currIdx];
 
-      // 1. Tooth-meshed neighbors
       for (let j = 0; j < gears.length; j++) {
         if (j === currIdx) continue;
         const next = gears[j];
@@ -489,16 +497,16 @@ export function initFooterPlayground(
         const ideal = curr.pitchR + next.pitchR;
 
         if (Math.abs(dist - ideal) <= MESH_TOL) {
-          if (currIdx < j || !activeMeshPairs.some(([a, b]) => (a === j && b === currIdx))) {
+          if (currIdx < j || !activeMeshPairs.some(([a, b]) => a === j && b === currIdx)) {
             activeMeshPairs.push([currIdx, j]);
           }
-
           if (!next.powered) {
             next.powered = true;
-            next.omega = -curr.omega * (curr.teeth / next.teeth);
+            const stageRatio = curr.teeth / next.teeth;
+            next.omega = -curr.omega * stageRatio;
+            next.ratioToMotor = curr.ratioToMotor * stageRatio;
             queue.push(j);
 
-            // Exact tooth-in-valley phase alignment!
             const phi = Math.atan2(dy, dx);
             const stepCurr = (Math.PI * 2) / curr.teeth;
             const stepNext = (Math.PI * 2) / next.teeth;
@@ -510,20 +518,20 @@ export function initFooterPlayground(
         }
       }
 
-      // 2. Toothed Timing Belt neighbors (same rotational sense, pulley radius ratio)
       for (const belt of belts) {
         const partnerIdx = belt.a === currIdx ? belt.b : belt.b === currIdx ? belt.a : -1;
         if (partnerIdx === -1) continue;
         const partner = gears[partnerIdx];
         if (!partner.powered) {
           partner.powered = true;
-          partner.omega = curr.omega * (curr.pulleyR / partner.pulleyR);
+          const beltRatio = curr.pulleyR / partner.pulleyR;
+          partner.omega = curr.omega * beltRatio;
+          partner.ratioToMotor = curr.ratioToMotor * beltRatio;
           queue.push(partnerIdx);
         }
       }
     }
 
-    // Advance gear angles & belt linear tooth phases
     for (const g of gears) {
       g.angle += g.omega * VISUAL_RAD_SCALE * dt;
     }
@@ -543,104 +551,258 @@ export function initFooterPlayground(
   }
 
   function updateHudTelemetry(): void {
-    const poweredCount = gears.filter((g) => g.powered).length;
-    if (poweredCount > lastPoweredCount) {
-      const newly = gears.find((g, i) => i > 0 && g.powered);
-      if (newly) spawnSparks(newly.x, newly.y, '#FF5A1F', 10);
-    }
-    lastPoweredCount = poweredCount;
-
+    const poweredGears = gears.filter((g) => g.powered);
     const motorRpm = Math.round(90 * speedFactor);
-    const maxRpm = Math.round(
-      Math.max(...gears.map((g) => Math.abs((g.omega * 60) / (Math.PI * 2))))
-    );
+    const maxRatio = Math.max(1, ...poweredGears.map((g) => g.ratioToMotor));
+    const crankGear = gears[2];
+    const crankRpm = crankGear ? Math.round(Math.abs((crankGear.omega * 60) / (Math.PI * 2))) : 0;
+    const psi = Math.min(240, Math.round(crankRpm * 0.85));
 
     if (speedReadout) {
-      speedReadout.textContent = `${motorRpm >= 0 ? '' : ''}${motorRpm} RPM`;
+      speedReadout.textContent = `${motorRpm} RPM`;
     }
     if (telemetryEl) {
-      if (poweredCount === gears.length && Math.abs(motorRpm) > 0) {
-        telemetryEl.textContent = `ALL 6/6 SYSTEMS MESHED · PEAK ${maxRpm} RPM`;
-      } else {
-        telemetryEl.textContent = `POWERED: ${poweredCount}/${gears.length} · PEAK ${maxRpm} RPM`;
-      }
+      telemetryEl.textContent = `POWERED ${poweredGears.length}/${gears.length} · RATIO ${maxRatio.toFixed(2)}:1 · ${psi} PSI`;
     }
     if (statusDot) {
-      statusDot.classList.toggle('is-full', poweredCount === gears.length && Math.abs(motorRpm) > 0);
+      statusDot.classList.toggle('is-full', poweredGears.length === gears.length && Math.abs(motorRpm) > 0);
     }
   }
 
-  // Draw True Outer-Tangent Toothed Timing Belt between two pulley drums
   function drawTimingBelt(c: CanvasRenderingContext2D, belt: BeltLink): void {
     const g1 = gears[belt.a];
     const g2 = gears[belt.b];
+    if (!g1 || !g2) return;
     const r1 = g1.pulleyR;
     const r2 = g2.pulleyR;
     const dx = g2.x - g1.x;
     const dy = g2.y - g1.y;
     const d = Math.hypot(dx, dy);
-
     if (d <= Math.abs(r1 - r2) + 2) return;
 
     const theta = Math.atan2(dy, dx);
     const cosA = Math.max(-1, Math.min(1, (r1 - r2) / d));
     const alpha = Math.acos(cosA);
 
-    const a1Start = theta + alpha;
-    const a1End = theta + Math.PI * 2 - alpha;
-    const a2Start = theta - alpha;
-    const a2End = theta + alpha;
-
-    const buildBeltLoop = (radOffset: number) => {
-      const R1 = r1 + radOffset;
-      const R2 = r2 + radOffset;
+    const buildLoop = (off: number) => {
       c.beginPath();
-      c.arc(g1.x, g1.y, R1, a1Start, a1End, false);
-      c.arc(g2.x, g2.y, R2, a2Start, a2End, false);
+      c.arc(g1.x, g1.y, r1 + off, theta + alpha, theta + Math.PI * 2 - alpha, false);
+      c.arc(g2.x, g2.y, r2 + off, theta - alpha, theta + alpha, false);
       c.closePath();
     };
 
     const isPowered = (g1.powered || g2.powered) && Math.abs(speedFactor) > 0.01;
-
     c.save();
-    // 1. Belt drop shadow
-    c.save();
-    c.translate(0, 5);
-    buildBeltLoop(3);
-    c.lineWidth = 12;
-    c.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-    c.stroke();
-    c.restore();
-
-    // 2. Heavy dark rubber timing belt body
-    buildBeltLoop(3);
-    c.lineWidth = 11;
+    buildLoop(3);
+    c.lineWidth = 10;
     c.strokeStyle = '#18202B';
     c.stroke();
 
-    // 3. Outer tension cord edge
-    buildBeltLoop(7.5);
-    c.lineWidth = 2;
-    c.strokeStyle = isPowered ? '#FF5A1F' : 'rgba(236, 238, 233, 0.35)';
+    buildLoop(7);
+    c.lineWidth = 1.8;
+    c.strokeStyle = isPowered ? '#FF5A1F' : 'rgba(236, 238, 233, 0.32)';
     c.stroke();
 
-    // 4. Animated inner timing belt teeth racing around the loop!
-    buildBeltLoop(0.5);
-    c.lineWidth = 5;
+    buildLoop(0.5);
+    c.lineWidth = 4.5;
     c.setLineDash([7, 9]);
     c.lineDashOffset = -belt.phase;
-    c.strokeStyle = isPowered ? '#ECEEE9' : 'rgba(236, 238, 233, 0.42)';
+    c.strokeStyle = isPowered ? '#ECEEE9' : 'rgba(236, 238, 233, 0.38)';
     c.stroke();
     c.setLineDash([]);
+    c.restore();
+
+    // Belt Ratio Pill at midpoint
+    if (isPowered) {
+      const mx = (g1.x + g2.x) / 2;
+      const my = (g1.y + g2.y) / 2 - 22;
+      const ratio = (g1.teeth / g2.teeth).toFixed(2);
+      const txt = `BELT ${g1.teeth}:${g2.teeth} (${ratio}×)`;
+      c.save();
+      c.font = '600 9px "JetBrains Mono", monospace';
+      const tw = c.measureText(txt).width + 12;
+      c.fillStyle = 'rgba(11, 15, 20, 0.9)';
+      c.strokeStyle = 'rgba(59, 130, 246, 0.65)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.roundRect(mx - tw / 2, my - 9, tw, 18, 5);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#ECEEE9';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(txt, mx, my);
+      c.restore();
+    }
+  }
+
+  /** Draws the Crank-Driven Reciprocating Piston, Gas Combustion Chamber & Live Analog PSI Gauge on the right! */
+  function drawPistonAndGasRig(c: CanvasRenderingContext2D, dt: number): void {
+    if (width < 700) return; // Keep compact phones uncluttered
+    const crankGear = gears[2];
+    if (!crankGear) return;
+
+    const rigX = width - 92;
+    const cylTop = hudPad + 22;
+    const cylW = 54;
+    const cylH = 122;
+    const crankPinR = Math.min(26, crankGear.rootR * 0.68);
+    const crankAngle = crankGear.angle;
+
+    // Detect Top Dead Center (TDC) ignition stroke -> trigger combustion flash + exhaust gas puffs!
+    const curSin = Math.sin(crankAngle);
+    const isRunning = crankGear.powered && Math.abs(crankGear.omega) > 0.2;
+    if (isRunning && prevCrankSin > -0.92 && curSin <= -0.92) {
+      combustionFlash = 1.0;
+      spawnParticles(rigX + cylW / 2 + 12, cylTop + 16, 'rgba(255, 138, 76, 0.8)', 6, true);
+    }
+    prevCrankSin = curSin;
+    combustionFlash = Math.max(0, combustionFlash - dt * 3.8);
+
+    // Piston stroke position inside cylinder (0 = TDC top, 1 = BDC bottom)
+    const strokeNorm = (curSin + 1) * 0.5;
+    const pistonY = cylTop + 26 + strokeNorm * (cylH - 58);
+
+    // Crank flywheel disc right underneath the cylinder (mechanically synced to Crank Gear!)
+    const flyY = cylTop + cylH + 62;
+    const flyR = 32;
+    const pinX = rigX + Math.cos(crankAngle) * (flyR * 0.68);
+    const pinY = flyY + Math.sin(crankAngle) * (flyR * 0.68);
+
+    c.save();
+
+    // Subtle drive shaft conduit line linking Crank Gear to Piston Crank Flywheel
+    c.beginPath();
+    c.moveTo(crankGear.x, crankGear.y);
+    c.lineTo(rigX, flyY);
+    c.strokeStyle = isRunning ? 'rgba(255, 90, 31, 0.35)' : 'rgba(236, 238, 233, 0.12)';
+    c.setLineDash([5, 5]);
+    c.lineWidth = 2;
+    c.stroke();
+    c.setLineDash([]);
+
+    // 1. Cutaway Glass Cylinder Housing
+    c.fillStyle = '#111720';
+    c.strokeStyle = isRunning ? 'rgba(255, 90, 31, 0.6)' : 'rgba(236, 238, 233, 0.22)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(rigX - cylW / 2, cylTop, cylW, cylH, [10, 10, 4, 4]);
+    c.fill();
+    c.stroke();
+
+    // 2. Compressed Gas / Combustion Chamber Glow above piston head
+    const chamberH = Math.max(8, pistonY - (cylTop + 4));
+    const compression = 1 - strokeNorm;
+    const gasAlpha = isRunning ? 0.18 + compression * 0.38 + combustionFlash * 0.44 : 0.08;
+    const gasGrad = c.createLinearGradient(rigX, cylTop + 4, rigX, pistonY);
+    gasGrad.addColorStop(0, `rgba(255, 90, 31, ${gasAlpha})`);
+    gasGrad.addColorStop(1, `rgba(59, 130, 246, ${gasAlpha * 0.55})`);
+    c.fillStyle = gasGrad;
+    c.fillRect(rigX - cylW / 2 + 3, cylTop + 4, cylW - 6, chamberH);
+
+    // Exhaust manifold pipe on upper right
+    c.fillStyle = '#1E2734';
+    c.strokeStyle = 'rgba(236, 238, 233, 0.28)';
+    c.lineWidth = 1.5;
+    c.fillRect(rigX + cylW / 2, cylTop + 10, 16, 12);
+    c.strokeRect(rigX + cylW / 2, cylTop + 10, 16, 12);
+
+    // 3. Crank Flywheel Disc
+    c.beginPath();
+    c.arc(rigX, flyY, flyR, 0, Math.PI * 2);
+    c.fillStyle = '#1A222E';
+    c.fill();
+    c.lineWidth = 2;
+    c.strokeStyle = isRunning ? '#ECEEE9' : 'rgba(236, 238, 233, 0.3)';
+    c.stroke();
+
+    // 4. Machined Connecting Rod (crank pin -> piston wrist pin)
+    c.beginPath();
+    c.moveTo(pinX, pinY);
+    c.lineTo(rigX, pistonY + 14);
+    c.strokeStyle = '#CFD5DC';
+    c.lineWidth = 6;
+    c.lineCap = 'round';
+    c.stroke();
+    c.strokeStyle = '#0B0F14';
+    c.lineWidth = 1.2;
+    c.stroke();
+
+    // 5. Aluminum Piston Head with dual compression rings
+    c.fillStyle = '#ECEEE9';
+    c.strokeStyle = '#0B0F14';
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.roundRect(rigX - cylW / 2 + 4, pistonY, cylW - 8, 24, 4);
+    c.fill();
+    c.stroke();
+
+    // Piston rings
+    c.strokeStyle = '#FF5A1F';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(rigX - cylW / 2 + 6, pistonY + 6);
+    c.lineTo(rigX + cylW / 2 - 6, pistonY + 6);
+    c.moveTo(rigX - cylW / 2 + 6, pistonY + 11);
+    c.lineTo(rigX + cylW / 2 - 6, pistonY + 11);
+    c.stroke();
+
+    // Crank pin bolt
+    c.beginPath();
+    c.arc(pinX, pinY, 5, 0, Math.PI * 2);
+    c.fillStyle = '#FF5A1F';
+    c.fill();
+    c.strokeStyle = '#0B0F14';
+    c.lineWidth = 1.5;
+    c.stroke();
+
+    // 6. Live Analog PSI Pressure Gauge below flywheel
+    const gaugeY = Math.min(height - 34, flyY + 68);
+    const gaugeR = 24;
+    const crankRpm = Math.abs((crankGear.omega * 60) / (Math.PI * 2));
+    const psiRatio = Math.min(1, (crankRpm * 0.85 + compression * 28 * (isRunning ? 1 : 0)) / 240);
+
+    c.beginPath();
+    c.arc(rigX, gaugeY, gaugeR, 0, Math.PI * 2);
+    c.fillStyle = '#0E131B';
+    c.fill();
+    c.lineWidth = 1.8;
+    c.strokeStyle = 'rgba(236, 238, 233, 0.35)';
+    c.stroke();
+
+    // Gauge arc & needle
+    const startA = Math.PI * 0.8;
+    const endA = Math.PI * 2.2;
+    const needleA = startA + psiRatio * (endA - startA);
+    c.beginPath();
+    c.arc(rigX, gaugeY, gaugeR - 5, startA, needleA);
+    c.strokeStyle = '#FF5A1F';
+    c.lineWidth = 3;
+    c.stroke();
+
+    c.beginPath();
+    c.moveTo(rigX, gaugeY);
+    c.lineTo(rigX + Math.cos(needleA) * (gaugeR - 6), gaugeY + Math.sin(needleA) * (gaugeR - 6));
+    c.strokeStyle = '#ECEEE9';
+    c.lineWidth = 2;
+    c.stroke();
+
+    c.fillStyle = 'rgba(236, 238, 233, 0.78)';
+    c.font = '600 8px "JetBrains Mono", monospace';
+    c.textAlign = 'center';
+    c.fillText('GAS · PSI', rigX, gaugeY + 14);
+    c.fillText('PISTON RIG', rigX, cylTop - 8);
+
+    // Keep unused crankPinR referenced cleanly
+    void crankPinR;
     c.restore();
   }
 
   function drawMotorBracket(c: CanvasRenderingContext2D, motor: GearNode): void {
-    const plateW = motor.outerR * 1.35;
-    const plateH = motor.outerR * 2.15;
+    const plateW = motor.outerR * 1.3;
+    const plateH = motor.outerR * 2.1;
     c.save();
     c.translate(motor.x, motor.y);
-
     c.fillStyle = '#141B24';
     c.strokeStyle = 'rgba(255, 90, 31, 0.45)';
     c.lineWidth = 1.5;
@@ -648,26 +810,10 @@ export function initFooterPlayground(
     c.roundRect(-plateW / 2, -plateH / 2, plateW, plateH, 12);
     c.fill();
     c.stroke();
-
-    // 4 Mounting Hex Bolts
-    const bx = plateW / 2 - 11;
-    const by = plateH / 2 - 11;
-    c.fillStyle = '#FF5A1F';
-    for (const [sx, sy] of [
-      [-bx, -by],
-      [bx, -by],
-      [-bx, by],
-      [bx, by],
-    ]) {
-      c.beginPath();
-      c.arc(sx, sy, 3.2, 0, Math.PI * 2);
-      c.fill();
-    }
-
-    c.fillStyle = 'rgba(236, 238, 233, 0.65)';
-    c.font = '600 9px "JetBrains Mono", monospace';
+    c.fillStyle = 'rgba(236, 238, 233, 0.6)';
+    c.font = '600 8.5px "JetBrains Mono", monospace';
     c.textAlign = 'center';
-    c.fillText('FIXED DRIVE MOTOR', 0, plateH / 2 - 6);
+    c.fillText('DRIVE MOTOR', 0, -plateH / 2 + 12);
     c.restore();
   }
 
@@ -680,11 +826,10 @@ export function initFooterPlayground(
     c.save();
     c.translate(g.x, g.y);
 
-    // Subtle pulsing invitation halo on unpowered draggable gears
     if (!g.powered && !isDragged) {
       const pulse = 0.5 + 0.5 * Math.sin(time * 3 + idx);
       c.beginPath();
-      c.arc(0, 0, g.outerR + 7 + pulse * 3, 0, Math.PI * 2);
+      c.arc(0, 0, g.outerR + 6 + pulse * 3, 0, Math.PI * 2);
       c.strokeStyle = `rgba(236, 238, 233, ${0.12 + pulse * 0.14})`;
       c.setLineDash([5, 6]);
       c.lineWidth = 1.5;
@@ -694,27 +839,15 @@ export function initFooterPlayground(
 
     if (isBeltSelected || (beltMode && isHovered)) {
       c.beginPath();
-      c.arc(0, 0, g.outerR + 10, 0, Math.PI * 2);
+      c.arc(0, 0, g.outerR + 9, 0, Math.PI * 2);
       c.strokeStyle = '#FF5A1F';
       c.lineWidth = 2.5;
       c.stroke();
     }
 
-    // Shadow
-    c.save();
-    c.translate(isDragged ? 6 : 3, isDragged ? 9 : 5);
-    c.rotate(g.angle);
-    traceSpurGear(c, g.teeth, g.rootR, g.outerR, g.pitchR);
-    c.fillStyle = 'rgba(0, 0, 0, 0.5)';
-    c.fill();
-    c.restore();
-
-    // Rotating Gear Body
     c.save();
     c.rotate(g.angle);
-
     traceSpurGear(c, g.teeth, g.rootR, g.outerR, g.pitchR);
-    // Subtle metallic radial gradient
     const grad = c.createRadialGradient(-g.outerR * 0.25, -g.outerR * 0.25, 4, 0, 0, g.outerR);
     if (g.color === '#FF5A1F') {
       grad.addColorStop(0, '#FF7847');
@@ -732,56 +865,29 @@ export function initFooterPlayground(
     c.strokeStyle = '#0B0F14';
     c.stroke();
 
-    // Pitch circle dashed technical etching
-    c.beginPath();
-    c.arc(0, 0, g.pitchR, 0, Math.PI * 2);
-    c.strokeStyle = 'rgba(11, 15, 20, 0.24)';
-    c.setLineDash([4, 4]);
-    c.lineWidth = 1;
-    c.stroke();
-    c.setLineDash([]);
-
-    // Custom internal machining per gear style!
     if (g.style === 'bull') {
-      // 6 CNC weight-relief spoke cutouts on the 20T Bull Gear
       const cutRingR = g.rootR * 0.62;
-      const cutR = g.rootR * 0.16;
+      const cutR = g.rootR * 0.15;
       c.fillStyle = '#0D1219';
-      c.strokeStyle = '#0B0F14';
-      c.lineWidth = 1.8;
       for (let k = 0; k < 6; k++) {
         const ka = (k / 6) * Math.PI * 2;
         c.beginPath();
         c.arc(Math.cos(ka) * cutRingR, Math.sin(ka) * cutRingR, cutR, 0, Math.PI * 2);
         c.fill();
-        c.stroke();
-      }
-    } else if (g.style === 'spur') {
-      // Degree tick ring on 12T GHL CRM spur gear
-      c.strokeStyle = 'rgba(11, 15, 20, 0.42)';
-      c.lineWidth = 1.4;
-      for (let k = 0; k < 12; k++) {
-        const ka = (k / 12) * Math.PI * 2;
-        c.beginPath();
-        c.moveTo(Math.cos(ka) * (g.rootR * 0.62), Math.sin(ka) * (g.rootR * 0.62));
-        c.lineTo(Math.cos(ka) * (g.rootR * 0.8), Math.sin(ka) * (g.rootR * 0.8));
-        c.stroke();
       }
     }
 
-    // Inner V-Belt Pulley Drum Groove if belted or pulley-style
     if (g.style === 'pulley' || hasBelt) {
       c.beginPath();
       c.arc(0, 0, g.pulleyR, 0, Math.PI * 2);
-      c.fillStyle = 'rgba(11, 15, 20, 0.25)';
+      c.fillStyle = 'rgba(11, 15, 20, 0.24)';
       c.fill();
-      c.lineWidth = 2.2;
+      c.lineWidth = 2;
       c.strokeStyle = '#0B0F14';
       c.stroke();
     }
 
-    // Center hub + rotating index notch so spin speed is unmistakably visible
-    const hubR = Math.max(17, g.rootR * 0.42);
+    const hubR = Math.max(16, g.rootR * 0.4);
     c.beginPath();
     c.arc(0, 0, hubR, 0, Math.PI * 2);
     c.fillStyle = g.hubColor;
@@ -790,43 +896,40 @@ export function initFooterPlayground(
     c.strokeStyle = g.powered ? '#FF5A1F' : 'rgba(236, 238, 233, 0.35)';
     c.stroke();
 
-    // Rotating pointer keyway notch on hub
     c.beginPath();
-    c.arc(hubR * 0.65, 0, 2.8, 0, Math.PI * 2);
+    c.arc(hubR * 0.64, 0, 2.6, 0, Math.PI * 2);
     c.fillStyle = g.powered ? '#FF5A1F' : '#8892A0';
     c.fill();
+    c.restore();
 
-    c.restore(); // End rotating gear body — keep text upright & 100% readable!
-
-    // Upright crisp technical label plate & live RPM badge!
+    // Upright non-overlapping label below outer gear perimeter + center RPM readout
     const rpm = Math.round(Math.abs((g.omega * 60) / (Math.PI * 2)));
-    const pillText = `${g.label} · ${g.teeth}T`;
-    c.font = '700 11px "Antonio", sans-serif';
-    const textW = Math.max(c.measureText(pillText).width + 16, 66);
+    const ratioStr = g.powered && g.ratioToMotor > 0 ? ` · ${g.ratioToMotor.toFixed(1)}×` : '';
+    const pillText = width < 640 ? `${g.teeth}T` : `${g.label} · ${g.teeth}T${ratioStr}`;
+    c.font = '700 10.5px "Antonio", sans-serif';
+    const textW = Math.max(c.measureText(pillText).width + 14, 42);
 
-    const badgeY = g.outerR * 0.44;
-    c.fillStyle = 'rgba(11, 15, 20, 0.9)';
-    c.strokeStyle = g.powered ? '#FF5A1F' : 'rgba(236, 238, 233, 0.28)';
-    c.lineWidth = 1.3;
+    const badgeY = g.outerR + 12;
+    c.fillStyle = 'rgba(11, 15, 20, 0.92)';
+    c.strokeStyle = g.powered ? '#FF5A1F' : 'rgba(236, 238, 233, 0.25)';
+    c.lineWidth = 1.2;
     c.beginPath();
-    c.roundRect(-textW / 2, badgeY - 10, textW, 20, 6);
+    c.roundRect(-textW / 2, badgeY - 9, textW, 18, 6);
     c.fill();
     c.stroke();
 
     c.fillStyle = '#ECEEE9';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(pillText, 0, badgeY + 0.5);
+    c.fillText(pillText, 0, badgeY);
 
-    // Center axle pin & live RPM micro-readout
-    c.font = '600 9px "JetBrains Mono", monospace';
-    c.fillStyle = g.powered && rpm > 0 ? '#FF5A1F' : 'rgba(236, 238, 233, 0.6)';
-    c.fillText(g.fixed ? 'MOTOR' : rpm > 0 ? `${rpm}RPM` : 'DRAG', 0, 0.5);
+    c.font = '600 8.5px "JetBrains Mono", monospace';
+    c.fillStyle = g.powered && rpm > 0 ? '#FF5A1F' : 'rgba(236, 238, 233, 0.58)';
+    c.fillText(g.fixed ? 'DRIVE' : rpm > 0 ? `${rpm}` : 'DRAG', 0, 0.5);
 
     c.restore();
   }
 
-  // Pointer Interaction (Drag & Drop + Belt Link Click Mode)
   function getLocalCoords(e: PointerEvent): [number, number] {
     const r = canvas.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
@@ -834,10 +937,7 @@ export function initFooterPlayground(
 
   function hitTestGear(px: number, py: number): number {
     for (let i = gears.length - 1; i >= 0; i--) {
-      const g = gears[i];
-      if (Math.hypot(px - g.x, py - g.y) <= g.outerR + 6) {
-        return i;
-      }
+      if (Math.hypot(px - gears[i].x, py - gears[i].y) <= gears[i].outerR + 6) return i;
     }
     return -1;
   }
@@ -847,7 +947,6 @@ export function initFooterPlayground(
     const hit = hitTestGear(px, py);
     if (hit === -1) return;
 
-    // Belt Link Mode: click Gear A then Gear B to toggle a Toothed Timing Belt!
     if (beltMode) {
       if (beltPendingIdx === null) {
         beltPendingIdx = hit;
@@ -859,11 +958,10 @@ export function initFooterPlayground(
         const existingIdx = belts.findIndex(
           (link) => (link.a === a && link.b === b) || (link.a === b && link.b === a)
         );
-        if (existingIdx !== -1) {
-          belts.splice(existingIdx, 1);
-        } else {
+        if (existingIdx !== -1) belts.splice(existingIdx, 1);
+        else {
           belts.push({ a, b, phase: 0 });
-          spawnSparks(gears[b].x, gears[b].y, '#3B82F6', 14);
+          spawnParticles(gears[b].x, gears[b].y, '#3B82F6', 12);
         }
         beltPendingIdx = null;
         setBeltMode(false);
@@ -872,10 +970,9 @@ export function initFooterPlayground(
     }
 
     if (gears[hit].fixed) {
-      // Clicking the fixed motor reverses direction playfully!
       speedFactor = -speedFactor || 1;
       if (speedSlider) speedSlider.value = String(Math.round(speedFactor * 100));
-      spawnSparks(gears[0].x, gears[0].y, '#FF5A1F', 12);
+      spawnParticles(gears[0].x, gears[0].y, '#FF5A1F', 10);
       return;
     }
 
@@ -899,19 +996,21 @@ export function initFooterPlayground(
         const gB = gears[nextSnap];
         const cx = gA.x + ((gB.x - gA.x) * gA.pitchR) / (gA.pitchR + gB.pitchR);
         const cy = gA.y + ((gB.y - gA.y) * gA.pitchR) / (gA.pitchR + gB.pitchR);
-        spawnSparks(cx, cy, '#FF5A1F', 8);
+        spawnParticles(cx, cy, '#FF5A1F', 8);
       }
       return;
     }
 
     hoveredIdx = hitTestGear(px, py);
-    if (beltMode) {
-      canvas.style.cursor = hoveredIdx !== -1 ? 'crosshair' : 'default';
-    } else if (hoveredIdx === 0) {
-      canvas.style.cursor = 'pointer';
-    } else {
-      canvas.style.cursor = hoveredIdx !== -1 ? 'grab' : 'default';
-    }
+    canvas.style.cursor = beltMode
+      ? hoveredIdx !== -1
+        ? 'crosshair'
+        : 'default'
+      : hoveredIdx === 0
+        ? 'pointer'
+        : hoveredIdx !== -1
+          ? 'grab'
+          : 'default';
   };
 
   const onPointerUp = (e: PointerEvent) => {
@@ -919,7 +1018,7 @@ export function initFooterPlayground(
       try {
         canvas.releasePointerCapture(e.pointerId);
       } catch {
-        // Ignore if not captured
+        // ignore
       }
       draggingIdx = null;
       snapPreviewPair = null;
@@ -928,9 +1027,7 @@ export function initFooterPlayground(
   };
 
   const onTouchMove = (e: TouchEvent) => {
-    if (draggingIdx !== null && e.cancelable) {
-      e.preventDefault();
-    }
+    if (draggingIdx !== null && e.cancelable) e.preventDefault();
   };
 
   function setBeltMode(next: boolean): void {
@@ -939,24 +1036,19 @@ export function initFooterPlayground(
     if (beltBtn) {
       beltBtn.classList.toggle('is-active', beltMode);
       beltBtn.setAttribute('aria-pressed', beltMode ? 'true' : 'false');
-      beltBtn.textContent = beltMode ? 'SELECT 2 GEARS...' : '+ BELT LINK';
+      beltBtn.textContent = beltMode ? 'PICK 2 GEARS...' : '+ BELT LINK';
     }
   }
 
   const onSpeedInput = () => {
-    if (!speedSlider) return;
-    speedFactor = Number(speedSlider.value) / 100;
+    if (speedSlider) speedFactor = Number(speedSlider.value) / 100;
   };
-
-  const onBeltClick = () => {
-    setBeltMode(!beltMode);
-  };
-
+  const onAddClick = () => addCustomGear();
+  const onBeltClick = () => setBeltMode(!beltMode);
   const onAutoMeshClick = () => {
     setBeltMode(false);
     triggerAutoMeshAll();
   };
-
   const onResetClick = () => {
     setBeltMode(false);
     speedFactor = 1.0;
@@ -965,6 +1057,7 @@ export function initFooterPlayground(
   };
 
   speedSlider?.addEventListener('input', onSpeedInput);
+  addGearBtn?.addEventListener('click', onAddClick);
   beltBtn?.addEventListener('click', onBeltClick);
   autoMeshBtn?.addEventListener('click', onAutoMeshClick);
   resetBtn?.addEventListener('click', onResetClick);
@@ -972,20 +1065,20 @@ export function initFooterPlayground(
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove, { passive: true });
   window.addEventListener('pointerup', onPointerUp, { passive: true });
+  window.addEventListener('pointercancel', onPointerUp, { passive: true });
   canvas.addEventListener('touchmove', onTouchMove, { passive: false });
 
-  // Bounded ResizeObserver (strictly guarded against feedback loops)
   let initializedLayout = false;
   const updateSize = () => {
     const rawW = containerEl.clientWidth || 1200;
     const rawH = containerEl.clientHeight || 440;
     const w = Math.max(320, Math.round(rawW));
-    const h = Math.max(280, Math.min(480, Math.round(rawH)));
+    const h = Math.max(280, Math.min(540, Math.round(rawH)));
     const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const hudEl = containerEl.querySelector<HTMLElement>('.gear-sandbox-hud');
+    hudPad = hudEl ? hudEl.offsetHeight + 22 : 78;
 
-    if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 2 && nextDpr === lastDpr) {
-      return;
-    }
+    if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 2 && nextDpr === lastDpr) return;
 
     const prevW = width;
     const prevH = height;
@@ -1042,7 +1135,6 @@ export function initFooterPlayground(
     lastTime = now;
     elapsed += dt;
 
-    // Smooth auto-mesh glide targets
     for (let i = 1; i < gears.length; i++) {
       const g = gears[i];
       if (g.targetX !== null && g.targetY !== null) {
@@ -1064,19 +1156,16 @@ export function initFooterPlayground(
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    // 1. Precision Pegboard Grid Dots
-    ctx.fillStyle = 'rgba(236, 238, 233, 0.09)';
-    const gridStep = 32;
-    for (let gx = 20; gx < width; gx += gridStep) {
-      for (let gy = 74; gy < height - 10; gy += gridStep) {
+    // Pegboard dots
+    ctx.fillStyle = 'rgba(236, 238, 233, 0.08)';
+    for (let gx = 20; gx < width; gx += 32) {
+      for (let gy = hudPad; gy < height - 10; gy += 32) {
         ctx.fillRect(gx - 1, gy - 1, 2, 2);
       }
     }
 
-    // 2. Fixed Motor Mounting Plate
     drawMotorBracket(ctx, gears[0]);
 
-    // 3. Magnetic Snap Pitch-Circle Guide
     if (snapPreviewPair) {
       const [iA, iB] = snapPreviewPair;
       const gB = gears[iB];
@@ -1090,17 +1179,10 @@ export function initFooterPlayground(
       ctx.setLineDash([]);
     }
 
-    // 4. Render Toothed Timing Belts underneath gear teeth / wrapping inner pulley drums
-    for (const belt of belts) {
-      drawTimingBelt(ctx, belt);
-    }
+    for (const belt of belts) drawTimingBelt(ctx, belt);
+    for (let i = 0; i < gears.length; i++) drawGear(ctx, gears[i], i, elapsed);
 
-    // 5. Render All 6 Gears
-    for (let i = 0; i < gears.length; i++) {
-      drawGear(ctx, gears[i], i, elapsed);
-    }
-
-    // 6. Glowing Tooth-Mesh Engagement Contact Indicators
+    // Mesh engagement sparks & tooth ratio callouts
     for (const [iA, iB] of activeMeshes) {
       const gA = gears[iA];
       const gB = gears[iB];
@@ -1108,32 +1190,43 @@ export function initFooterPlayground(
       const cx = gA.x + ((gB.x - gA.x) * gA.pitchR) / (gA.pitchR + gB.pitchR);
       const cy = gA.y + ((gB.y - gA.y) * gA.pitchR) / (gA.pitchR + gB.pitchR);
       ctx.beginPath();
-      ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
       ctx.fillStyle = '#FF5A1F';
       ctx.fill();
+
+      const ratioTxt = `${gA.teeth}:${gB.teeth}`;
+      ctx.font = '600 8.5px "JetBrains Mono", monospace';
+      const rw = ctx.measureText(ratioTxt).width + 10;
+      ctx.fillStyle = 'rgba(11, 15, 20, 0.88)';
       ctx.beginPath();
-      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255, 90, 31, 0.45)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      ctx.roundRect(cx - rw / 2, cy - 20, rw, 15, 4);
+      ctx.fill();
+      ctx.fillStyle = '#FF5A1F';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ratioTxt, cx, cy - 12.5);
     }
 
-    // 7. Spark Particles on Snap / Engagement
-    for (let s = sparks.length - 1; s >= 0; s--) {
-      const sp = sparks[s];
-      sp.x += sp.vx * dt;
-      sp.y += sp.vy * dt;
-      sp.life -= dt * 2.2;
-      if (sp.life <= 0) {
-        sparks.splice(s, 1);
+    // Crank-driven Piston, Gas Combustion Chamber & Live Analog PSI Gauge!
+    drawPistonAndGasRig(ctx, dt);
+
+    // Exhaust gas & snap spark particles
+    for (let s = gasParticles.length - 1; s >= 0; s--) {
+      const p = gasParticles[s];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt * 1.9;
+      if (p.life <= 0) {
+        gasParticles.splice(s, 1);
         continue;
       }
-      ctx.globalAlpha = Math.max(0, sp.life);
-      ctx.fillStyle = sp.color;
-      ctx.fillRect(sp.x - 2, sp.y - 2, 4, 4);
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * (1.3 - p.life * 0.4), 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
-
     ctx.restore();
   };
 
@@ -1143,12 +1236,14 @@ export function initFooterPlayground(
     disposed = true;
     cancelAnimationFrame(rafId);
     speedSlider?.removeEventListener('input', onSpeedInput);
+    addGearBtn?.removeEventListener('click', onAddClick);
     beltBtn?.removeEventListener('click', onBeltClick);
     autoMeshBtn?.removeEventListener('click', onAutoMeshClick);
     resetBtn?.removeEventListener('click', onResetClick);
     canvas.removeEventListener('pointerdown', onPointerDown);
     canvas.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
     canvas.removeEventListener('touchmove', onTouchMove);
     ro.disconnect();
     io.disconnect();

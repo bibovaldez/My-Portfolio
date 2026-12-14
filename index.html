@@ -328,8 +328,8 @@
               netlify-honeypot="bot-field"
             >
               <input type="hidden" name="form-name" value="portfolio-contact" />
-              <p class="sr-only">
-                <label>Don&rsquo;t fill this out if you&rsquo;re human: <input name="bot-field" /></label>
+              <p hidden style="display: none" aria-hidden="true">
+                <label>Don&rsquo;t fill this out if you&rsquo;re human: <input name="bot-field" tabindex="-1" /></label>
               </p>
 
               <div class="form-grid">
@@ -482,6 +482,25 @@
           </label>
 
           <div class="gear-hud-actions">
+            <select
+              id="gear-teeth-select"
+              class="gear-hud-btn"
+              aria-label="New gear tooth count"
+              title="Choose tooth count for new gear"
+            >
+              <option value="8">8T Pinion</option>
+              <option value="12" selected>12T Spur</option>
+              <option value="16">16T Drive</option>
+              <option value="20">20T Bull</option>
+            </select>
+            <button
+              type="button"
+              class="gear-hud-btn"
+              id="gear-add-btn"
+              title="Spawn a new draggable gear onto the pegboard"
+            >
+              + ADD GEAR
+            </button>
             <button
               type="button"
               class="gear-hud-btn"
@@ -492,7 +511,7 @@
               + BELT LINK
             </button>
             <button type="button" class="gear-hud-btn btn-accent" id="gear-automesh-btn">
-              AUTO-MESH 6/6
+              AUTO-MESH
             </button>
             <button type="button" class="gear-hud-btn" id="gear-reset-btn">
               RESET

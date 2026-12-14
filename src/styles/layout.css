@@ -996,36 +996,24 @@
   padding: 34px var(--gutter) 42px;
   overflow-x: auto;
   overflow-y: visible;
-  scroll-snap-type: x mandatory;
   scroll-padding-left: var(--gutter);
   cursor: grab;
-  scrollbar-width: thin;
-  scrollbar-color: var(--accent-primary) var(--bg-elevated);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.projects-track::-webkit-scrollbar {
+  display: none;
 }
 
 .projects-track.is-dragging {
   cursor: grabbing;
-  scroll-snap-type: none;
   user-select: none;
-}
-
-.projects-track::-webkit-scrollbar {
-  height: 7px;
-}
-
-.projects-track::-webkit-scrollbar-track {
-  background: var(--bg-elevated);
-}
-
-.projects-track::-webkit-scrollbar-thumb {
-  background: var(--accent-primary);
-  border-radius: 999px;
 }
 
 .project-card {
   position: relative;
   flex: 0 0 clamp(310px, 44.5vw, 680px);
-  scroll-snap-align: start;
   background: var(--surface-light);
   color: var(--text-on-light);
   border-radius: 28px;
@@ -1215,25 +1203,26 @@
 .services-cards-runway {
   position: relative;
   z-index: 3;
-  max-width: var(--max-width);
+  max-width: 1680px;
+  width: min(96vw, 1680px);
   margin: -72vh auto 0;
-  padding: 0 var(--gutter);
+  padding: 0 clamp(14px, 2vw, 32px);
   display: flex;
   flex-direction: column;
-  gap: clamp(88px, 16vh, 180px);
+  gap: clamp(96px, 16vh, 175px);
 }
 
 .service-card {
-  width: min(100%, 44vw);
-  min-width: 340px;
-  max-width: 650px;
-  min-height: 340px;
+  width: min(100%, 33vw);
+  min-width: 310px;
+  max-width: 480px;
+  min-height: 310px;
   background: var(--surface-light);
   color: var(--text-on-light);
-  border-radius: 30px;
-  padding: clamp(28px, 3.4vw, 44px);
+  border-radius: 28px;
+  padding: clamp(24px, 2.6vw, 36px);
   border: 2px solid var(--bg-dark);
-  box-shadow: 0 32px 70px rgba(0, 0, 0, 0.52);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.52);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1317,166 +1306,245 @@
 }
 
 /* ==========================================================================
-   6. ARCHIVE & CERTIFICATIONS (9-TILE SCROLL BURST COLLAGE)
+   6. ARCHIVE — 9 ROLE SKILLS WITH LINKEDIN CERTIFICATION HOVER REVEAL
    ========================================================================== */
 .archive-section {
   position: relative;
-  min-height: 220vh;
+  padding: clamp(72px, 9vw, 124px) var(--gutter);
   background: var(--bg-dark);
+  overflow: hidden;
 }
 
 .archive-sticky-stage {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  width: 100%;
-  overflow: hidden;
+  position: relative;
+  max-width: var(--max-width);
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  padding: clamp(20px, 2.5vh, 32px) var(--gutter) clamp(24px, 3vh, 36px);
+  gap: clamp(28px, 4vw, 44px);
 }
 
 .archive-word {
-  position: absolute;
-  inset: 0;
+  position: relative;
   z-index: 1;
-  display: grid;
-  place-items: center;
+  text-align: center;
   pointer-events: none;
+  margin-bottom: -18px;
 }
 
 .archive-burst-field {
   position: relative;
-  flex: 1;
-  width: 100%;
-  max-width: 1320px;
   z-index: 2;
-  pointer-events: none;
-}
-
-.archive-tile {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: clamp(164px, 15.5vw, 232px);
-  aspect-ratio: 1 / 1;
-  margin-left: calc(clamp(164px, 15.5vw, 232px) / -2);
-  margin-top: calc(clamp(164px, 15.5vw, 232px) / -2);
-  border-radius: 26px;
-  overflow: hidden;
-  pointer-events: auto;
-  will-change: transform, opacity;
-  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.6);
-}
-
-.archive-tile.is-center {
-  width: clamp(250px, 26vw, 390px);
-  height: clamp(310px, 48vh, 450px);
-  aspect-ratio: auto;
-  margin-left: calc(clamp(250px, 26vw, 390px) / -2);
-  margin-top: calc(clamp(310px, 48vh, 450px) / -2);
-  z-index: 6;
-  border: 3px solid var(--surface-light);
-  padding: 26px;
-}
-
-.archive-tile.is-center .cred-title {
-  font-size: clamp(1.85rem, 2.8vw, 2.75rem);
-}
-
-.archive-tile.is-center .cred-detail {
-  font-size: 0.95rem;
-}
-
-.archive-tile-image {
-  background: #10161e;
-  border: 2px solid var(--border-dark);
-}
-
-.archive-tile-image img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.8vw, 22px);
 }
 
-.archive-tile-caption {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
-  padding: 5px 8px;
-  border-radius: 8px;
-  background: rgba(11, 15, 20, 0.84);
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--surface-light);
-  text-align: center;
-}
-
-.archive-tile-credential {
-  background: linear-gradient(155deg, #161f2b 0%, #0b0f14 100%);
-  border: 2px solid rgba(236, 238, 233, 0.18);
-  padding: 16px;
+.skill-cert-card {
+  position: relative;
+  min-height: 248px;
+  border-radius: 22px;
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-dark);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  color: var(--surface-light);
+  padding: 22px 24px;
+  cursor: pointer;
+  transition: border-color 200ms ease, transform 220ms var(--ease-out);
 }
 
-.archive-tile-credential.accent-orange {
-  border-color: var(--accent-primary);
+.skill-cert-card.accent-orange {
+  border-top: 2px solid var(--accent-primary);
 }
 
-.archive-tile-credential.accent-blue {
-  border-color: var(--accent-secondary);
+.skill-cert-card.accent-blue {
+  border-top: 2px solid var(--accent-secondary);
 }
 
-.archive-tile-credential.accent-titanium {
-  border-color: var(--surface-light);
+.skill-cert-card.accent-titanium {
+  border-top: 2px solid rgba(236, 238, 233, 0.55);
 }
 
-.cred-issuer {
+@media (hover: hover) and (pointer: fine) {
+  .skill-cert-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent-primary);
+  }
+}
+
+.skill-cert-front {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  height: 100%;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.skill-cert-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.skill-cert-num {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
   color: var(--accent-primary);
+  letter-spacing: 0.1em;
 }
 
-.archive-tile-credential.accent-blue .cred-issuer {
-  color: var(--accent-secondary);
-}
-
-.archive-tile-credential.accent-titanium .cred-issuer {
-  color: var(--surface-light);
-}
-
-.cred-title {
-  font-family: var(--font-display);
-  font-size: clamp(1.05rem, 1.5vw, 1.45rem);
-  font-weight: 700;
-  line-height: 1.05;
-  text-transform: uppercase;
-  margin: 6px 0;
-}
-
-.cred-detail {
-  font-size: 0.74rem;
-  line-height: 1.35;
-  color: var(--text-muted-dark);
-}
-
-.cred-year {
+.skill-cert-domain {
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--text-muted-dark);
+}
+
+.skill-cert-role {
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.1vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.04;
+  text-transform: uppercase;
   color: var(--surface-light);
-  opacity: 0.85;
-  margin-top: 8px;
+}
+
+.skill-cert-summary {
+  font-size: 0.88rem;
+  line-height: 1.48;
+  color: var(--text-muted-dark);
+}
+
+.skill-cert-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-dark);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--surface-light);
+}
+
+.skill-cert-hint-tag {
+  color: var(--accent-secondary);
+}
+
+/* Hover / Focus Reveal: Verified LinkedIn Credential Overlay */
+.skill-cert-overlay {
+  position: absolute;
+  inset: 0;
+  padding: 20px 22px;
+  background: #101620;
+  border: 1.5px solid var(--accent-primary);
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out), transform 260ms var(--ease-out);
+}
+
+.skill-cert-card:hover .skill-cert-overlay,
+.skill-cert-card:focus-within .skill-cert-overlay,
+.skill-cert-card.is-flipped .skill-cert-overlay {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.cert-overlay-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--accent-primary);
+  text-transform: uppercase;
+}
+
+.cert-overlay-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.7vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.06;
+  color: var(--surface-light);
+}
+
+.cert-overlay-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted-dark);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cert-overlay-id {
+  color: var(--accent-secondary);
+}
+
+.cert-overlay-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cert-overlay-skill-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(236, 238, 233, 0.08);
+  border: 1px solid var(--border-dark);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--surface-light);
+}
+
+.cert-verify-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--accent-primary);
+  color: var(--bg-dark);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: transform 140ms var(--ease-out);
+}
+
+.cert-verify-link:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 1024px) {
+  .archive-burst-field {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .archive-burst-field {
+    grid-template-columns: 1fr;
+  }
 }
 
 .archive-cta-bar {
