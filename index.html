@@ -6,529 +6,487 @@
     <title>John Rey E. Valdez Jr. · Automation Engineer &amp; Virtual Executive Assistant</title>
     <meta
       name="description"
-      content="Portfolio of John Rey E. Valdez Jr. · Workflow Automation, GoHighLevel, Microsoft Power Platform, Global IT Support, and Digital Operations."
+      content="Portfolio of John Rey E. Valdez Jr. — Virtual Executive Assistant, GoHighLevel Automation, Microsoft Power Platform, Global IT Support, and Digital Operations."
     />
-    <meta name="theme-color" content="#0B0F14" />
+    <meta name="theme-color" content="#090a0c" />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0F14'/%3E%3Cpath d='M34 8L16 34h13l-3 22 22-28H34l0-20z' fill='%23FF5A1F'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090a0c'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%23ff5e2b'/%3E%3C/svg%3E"
     />
-
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Antonio:wght@500;700&family=Caveat:wght@700&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
-    <!-- Shared SVG Liquid Hover Filter for Project & Archive Photography -->
-    <svg class="sr-only" aria-hidden="true" width="0" height="0">
-      <defs>
-        <filter id="liquid-hover-filter" x="-10%" y="-10%" width="120%" height="120%">
-          <feTurbulence
-            id="liquid-turb"
-            type="fractalNoise"
-            baseFrequency="0.018 0.024"
-            numOctaves="2"
-            seed="7"
-            result="noise"
-          />
-          <feDisplacementMap
-            id="liquid-disp"
-            in="SourceGraphic"
-            in2="noise"
-            scale="0"
-            xChannelSelector="R"
-            yChannelSelector="G"
-          />
-        </filter>
-      </defs>
-    </svg>
-    <!-- 1. FIXED TOP NAVBAR (86px) -->
+    <!-- FLOATING TRANSLUCENT NAVIGATION BAR -->
     <header class="site-header" id="site-header">
-      <div class="header-inner">
-        <a href="#hero" class="brand-wordmark" aria-label="John Rey Home">
-          john rey<span class="brand-dot">.</span>
+      <div class="nav-pill">
+        <a href="#hero" class="nav-brand" aria-label="John Rey Home">
+          <img
+            src="/assets/portrait-studio.png"
+            alt=""
+            class="nav-avatar"
+            width="28"
+            height="28"
+          />
+          <span>John Rey</span>
         </a>
-        <button
-          type="button"
-          class="menu-trigger"
-          id="menu-trigger"
-          aria-label="Open navigation menu"
-          aria-haspopup="dialog"
-          aria-controls="nav-drawer"
-        >
-          <span class="menu-trigger-gear" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
-              <path
-                d="M12 2.5L13.7 4.7L16.4 4.1L16.9 6.8L19.6 7.5L18.8 10.2L20.9 12L18.8 13.8L19.6 16.5L16.9 17.2L16.4 19.9L13.7 19.3L12 21.5L10.3 19.3L7.6 19.9L7.1 17.2L4.4 16.5L5.2 13.8L3.1 12L5.2 10.2L4.4 7.5L7.1 6.8L7.6 4.1L10.3 4.7L12 2.5Z"
-                fill="currentColor"
-              />
-              <circle cx="12" cy="12" r="3.4" fill="#0B0F14" />
+
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="#work">Work</a>
+          <a href="#experience">Experience</a>
+          <a href="#capabilities">Capabilities</a>
+          <a href="#credentials">Credentials</a>
+          <a href="#lab">Lab</a>
+          <a href="#contact">Contact</a>
+        </nav>
+
+        <div class="nav-actions">
+          <a
+            href="/assets/John-Rey-Valdez-Resume-2026.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="nav-resume-btn"
+          >
+            Resume
+          </a>
+          <button
+            type="button"
+            class="menu-trigger"
+            id="menu-trigger"
+            aria-label="Open navigation menu"
+            aria-haspopup="dialog"
+            aria-controls="nav-drawer"
+          >
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <line x1="3" y1="6.5" x2="17" y2="6.5" />
+              <line x1="3" y1="13.5" x2="17" y2="13.5" />
             </svg>
-          </span>
-        </button>
+          </button>
+        </div>
       </div>
     </header>
 
-    <main id="main-content">
-      <!-- 2. HERO SECTION (100vh) -->
-      <section class="hero-section" id="hero" aria-label="Hero">
-        <div class="hero-frame" id="hero-frame">
-          <!-- Full-bleed WebGL GLSL Liquid Displacement Photo Canvas -->
-          <canvas id="hero-liquid-canvas" class="hero-liquid-canvas" aria-hidden="true"></canvas>
-          <div class="hero-vignette" aria-hidden="true"></div>
-          <div class="hero-grid-overlay" aria-hidden="true"></div>
-
-          <!-- Shared Scissored WebGL Canvas rendering the 4 distinct 3D Corner Badges -->
-          <canvas id="hero-corners-canvas" class="hero-corners-canvas" aria-hidden="true"></canvas>
-
-          <!-- Massive centered display wordmark -->
-          <div class="hero-centerpiece">
-            <p class="hero-kicker" id="hero-slide-caption">01 · SYSTEMS : PRECISION WORKFLOW AUTOMATION</p>
-            <h1 class="hero-wordmark">JOHN REY</h1>
-            <p class="hero-role-pill">VIRTUAL EXECUTIVE ASSISTANT · AUTOMATION ENGINEER</p>
-          </div>
-
-          <!-- 4 Interactive 3D Corner Sculptures -->
-          <!-- Top-Left: 3D Titanium Torus-Knot & Orange Gyro Core -->
-          <div class="hero-sticker sticker-tl" aria-label="Automation and AI Operations">
-            <div class="sticker-3d-stage" id="sticker-tl-3d" aria-hidden="true"></div>
-            <span class="sticker-3d-pill pill-dark">AUTOMATION · AI OPS</span>
-          </div>
-
-          <!-- Top-Right: 3D Geodesic Global Remote Sphere -->
-          <div class="hero-sticker sticker-tr" aria-label="Location: Philippines, Global Remote">
-            <div class="sticker-3d-stage" id="sticker-tr-3d" aria-hidden="true"></div>
-            <span class="sticker-3d-pill pill-blue">PH · GLOBAL REMOTE</span>
-          </div>
-
-          <!-- Bottom-Left: 3D Tactile Mechanical Keycap Switch ("SELECTED WORK ↓") -->
-          <a href="#projects" class="hero-sticker sticker-bl" aria-label="Jump to Selected Work">
-            <div class="sticker-3d-stage" id="sticker-bl-3d" aria-hidden="true"></div>
-            <span class="sticker-3d-pill pill-titanium">SELECTED WORK ↓</span>
-          </a>
-
-          <!-- Bottom-Right: 3D Forged-Orange Power Bolt & Hex Reactor ("HIRE ME") -->
-          <a href="#contact" class="hero-sticker sticker-br" aria-label="Hire Me: Jump to Contact">
-            <div class="sticker-3d-stage" id="sticker-br-3d" aria-hidden="true"></div>
-            <span class="sticker-3d-pill pill-orange">HIRE ME ↗</span>
-          </a>
-
-          <!-- Bottom-center 6-thumbnail interactive hover-liquid scrubber strip -->
-          <div class="hero-scrubber" id="hero-scrubber" role="tablist" aria-label="Hover thumbnails to morph showcase slides"></div>
-        </div>
-
-        <!-- Landing Page Skills Bar (Docked right below Hero on first screen) -->
-        <div class="hero-skills-dock" aria-label="Core technical and operations skills">
-          <div class="hero-skills-label">
-            <span class="hero-skills-dot" aria-hidden="true"></span>
-            <span>CORE SKILLS</span>
-          </div>
-          <div class="hero-skills-viewport">
-            <div class="hero-skills-track" id="hero-skills-track"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. ABOUT & EXPERIENCE MARQUEE -->
-      <section class="about-section" id="about" aria-labelledby="about-heading">
-        <div class="about-frame-shell">
-          <div class="about-notched-frame">
-            <div class="about-header-meta">
-              <span class="mono-tag">01 // OBJECTIVE &amp; OPERATIONS</span>
-              <span class="mono-tag">WORKFLOW · INTEGRATION · CONTENT</span>
+    <main id="main-content" class="page-shell">
+      <!-- 1. EDITORIAL HERO -->
+      <section class="hero-section" id="hero" aria-labelledby="hero-title">
+        <div class="container hero-layout">
+          <div class="hero-copy">
+            <div class="status-pill">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>Available for remote roles · PH (GMT+8)</span>
             </div>
 
-            <h2 id="about-heading" class="sr-only">About John Rey E. Valdez Jr.</h2>
+            <h1 id="hero-title" class="hero-title">
+              Systems that run<br />
+              <span class="hero-title-muted">themselves<span class="accent-dot">.</span></span>
+            </h1>
 
-            <div class="about-bio" id="about-bio" aria-label="Professional objective"></div>
+            <p class="hero-subtitle">
+              Virtual Executive Assistant and Automation Engineer building GoHighLevel workflows,
+              Microsoft Power Platform tools, Netlify funnels, and AI video pipelines that remove
+              manual work.
+            </p>
 
-            <!-- Interactive 3D-Tilt Executive Operator Identity Card -->
-            <div class="operator-card-stage">
-              <article class="operator-id-card" id="operator-id-card" aria-label="John Rey E. Valdez Jr. profile summary">
-                <div class="operator-avatar-wrap">
-                  <div class="operator-avatar-bezel">
-                    <img
-                      src="/assets/portrait-studio.png"
-                      alt="Portrait of John Rey E. Valdez Jr."
-                      loading="lazy"
-                      width="124"
-                      height="124"
-                    />
-                  </div>
-                  <span class="operator-live-badge">
-                    <span class="operator-live-dot" aria-hidden="true"></span>
-                    REMOTE
-                  </span>
-                </div>
+            <div class="hero-cta-row">
+              <a href="#work" class="btn-primary">View Selected Work</a>
+              <a href="#contact" class="btn-secondary">Get in Touch</a>
+            </div>
+          </div>
 
-                <div class="operator-identity-body">
-                  <div class="operator-kicker-row">
-                    <span class="mono-tag mono-tag-orange">VERIFIED OPERATOR // PH · GMT+8</span>
-                  </div>
-                  <h3 class="operator-name">JOHN REY E. VALDEZ JR.</h3>
-                  <div class="operator-role-chips">
-                    <span class="operator-chip chip-orange">Aesthoria Med Spa · Digital Ops &amp; VEA</span>
-                    <span class="operator-chip chip-blue">Trend Micro · GSD Support &amp; Automation</span>
-                    <span class="operator-chip chip-neutral">B.S. Info Tech · 10× Certified</span>
-                  </div>
-                </div>
-
-                <div class="operator-card-actions">
-                  <a
-                    href="/assets/John-Rey-Valdez-Resume-2026.pdf"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="operator-cv-btn"
-                  >
-                    RESUME PDF <span aria-hidden="true">↓</span>
-                  </a>
-                  <a
-                    href="https://www.linkedin.com/in/JohnReyValdez"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="operator-li-link"
-                  >
-                    LINKEDIN ↗
-                  </a>
-                </div>
-              </article>
+          <!-- Clean Framed Interactive Showcase (User-controlled, zero unprompted motion) -->
+          <div class="hero-showcase" aria-label="Featured work preview">
+            <div class="showcase-media-frame">
+              <img
+                id="hero-showcase-img"
+                src="/assets/real-proj-1.jpg"
+                alt="High-converting CRM automation funnel and analytics"
+                loading="eager"
+                decoding="async"
+              />
+              <div class="showcase-caption-bar">
+                <span class="showcase-caption-label" id="hero-showcase-label">01 · GHL &amp; Netlify Funnels</span>
+                <span class="showcase-caption-org" id="hero-showcase-org">Aesthoria Med Spa</span>
+              </div>
             </div>
 
-            <!-- Sine-wave horizontal brand & platform marquee -->
-            <div class="marquee-shell" aria-label="Companies and platforms">
-              <div class="marquee-track" id="marquee-track"></div>
+            <div class="showcase-tabs" id="hero-showcase-tabs" role="tablist" aria-label="Switch preview">
+              <!-- Populated cleanly in main.ts -->
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 4. SELECTED PROJECTS -->
-      <section class="projects-section" id="projects" aria-labelledby="projects-heading">
-        <div class="projects-header">
+      <!-- 2. SELECTED WORK (APPLE MOMENTUM CAROUSEL + SHEET CASE STUDIES) -->
+      <section class="section" id="work" aria-labelledby="work-heading">
+        <div class="container section-header-row">
           <div>
-            <span class="mono-tag">02 // CASE STUDIES &amp; DEPLOYMENTS</span>
-            <h2 id="projects-heading" class="section-heading">SELECTED PROJECTS</h2>
+            <p class="eyebrow">Selected Work</p>
+            <h2 id="work-heading" class="section-title">Deployed systems &amp; operations.</h2>
           </div>
-          <div class="projects-controls" aria-label="Project carousel controls">
-            <button
-              type="button"
-              class="carousel-btn"
-              id="projects-prev"
-              aria-label="Previous project"
-            >
-              ←
+          <div class="carousel-controls" aria-label="Work gallery controls">
+            <button type="button" class="icon-circle-btn" id="projects-prev" aria-label="Previous project">
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="12 4 6 10 12 16" />
+              </svg>
             </button>
-            <button
-              type="button"
-              class="carousel-btn"
-              id="projects-next"
-              aria-label="Next project"
-            >
-              →
+            <button type="button" class="icon-circle-btn" id="projects-next" aria-label="Next project">
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="8 4 14 10 8 16" />
+              </svg>
             </button>
           </div>
         </div>
 
-        <div
-          class="projects-track"
-          id="projects-track"
-          tabindex="0"
-          aria-label="Selected projects horizontal gallery"
-        ></div>
-      </section>
-
-      <!-- 5. SERVICES (TALL SCROLL RUNWAY WITH 3D MECHANICAL GEAR) -->
-      <section class="services-section" id="services" aria-labelledby="services-heading">
-        <div class="services-sticky-stage">
-          <h2 id="services-heading" class="giant-backdrop-word" aria-label="Services">services</h2>
-          <div class="gear-canvas-wrap" aria-hidden="true">
-            <canvas id="gear-canvas"></canvas>
-          </div>
-        </div>
-
-        <div class="services-cards-runway" id="services-cards"></div>
-      </section>
-
-      <!-- 6. ARCHIVE & CERTIFICATIONS (9-TILE SCROLL BURST COLLAGE) -->
-      <section class="archive-section" id="archive" aria-labelledby="archive-heading">
-        <div class="archive-sticky-stage" id="archive-stage">
-          <h2 id="archive-heading" class="giant-backdrop-word archive-word" aria-label="Archive and Certifications">
-            archive
-          </h2>
-
-          <div class="archive-burst-field" id="archive-burst-field"></div>
-
-          <div class="archive-cta-bar">
-            <span class="mono-tag archive-cta-kicker">CONNECT ON LINKEDIN</span>
-            <a
-              href="https://www.linkedin.com/in/JohnReyValdez"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="archive-cta-pill"
-            >
-              @JohnReyValdez
-              <span aria-hidden="true">↗</span>
-            </a>
-          </div>
+        <div class="work-track-viewport">
+          <div class="work-track" id="projects-track" aria-label="Project case studies"></div>
         </div>
       </section>
 
-      <!-- 7. CONTACT BENTO (50/50 SPLIT) -->
-      <section class="contact-section" id="contact" aria-labelledby="contact-heading">
-        <div class="contact-bento">
-          <!-- Left Card (Titanium) -->
-          <div class="contact-card contact-card-light">
-            <div class="contact-card-top">
-              <span class="mono-tag mono-tag-dark">05 // OPERATIONS READY</span>
-              <h2 id="contact-heading" class="contact-headline-dark">
-                Workflow Automation, Global IT Support &amp; Digital Operations Built to Scale
-              </h2>
-              <p class="contact-subtitle-dark">
-                BSIT · Trend Micro Alumni · Virtual Executive Assistant
-              </p>
+      <!-- 3. EXPERIENCE BENTO -->
+      <section class="section" id="experience" aria-labelledby="experience-heading">
+        <div class="container">
+          <div class="section-header-stack">
+            <p class="eyebrow">Experience</p>
+            <h2 id="experience-heading" class="section-title">From enterprise IT to agile operations.</h2>
+          </div>
+
+          <div class="experience-grid">
+            <article class="surface-card experience-card">
+              <div class="exp-head">
+                <div>
+                  <span class="exp-period">Apr 2026 – Present · Remote</span>
+                  <h3 class="exp-role">Virtual Executive Assistant</h3>
+                  <p class="exp-org">Aesthoria Med Spa · Burr Ridge, IL</p>
+                </div>
+                <span class="role-badge is-accent">Current</span>
+              </div>
+              <ul class="exp-list">
+                <li>Built GoHighLevel automations: lead-capture forms, contact tagging, keyword-triggered IG/FB DM replies, and SMS/email nurture sequences.</li>
+                <li>Developed Netlify booking pages, flash-sale funnels, and a "Join The List" flow sending submissions to GHL via webhooks.</li>
+                <li>Coordinated team schedules, approval tracking, and operating manuals across Slack Lists and Google Workspace.</li>
+                <li>Engineered an AI-assisted video pipeline with Claude Code, HyperFrames, FFmpeg, and Python QA checks for Instagram &amp; TikTok.</li>
+              </ul>
+            </article>
+
+            <article class="surface-card experience-card">
+              <div class="exp-head">
+                <div>
+                  <span class="exp-period">Enterprise IT · Global Operations</span>
+                  <h3 class="exp-role">Global Service Desk Support Analyst &amp; Junior Automation Engineer</h3>
+                  <p class="exp-org">Trend Micro (incl. GSD Internship)</p>
+                </div>
+                <span class="role-badge">Enterprise</span>
+              </div>
+              <ul class="exp-list">
+                <li>Delivered first-line Global Service Desk support worldwide across user accounts, distribution lists (DLs), and IT inquiries in Microsoft Azure and on-premises environments.</li>
+                <li>Managed end-to-end case resolution and software license assignments while coordinating across cross-functional engineering teams.</li>
+                <li>Built the automated Case Dispatcher and Software License Management app using Power Apps, Power Automate, Dataverse, and YouTrack APIs.</li>
+                <li>Deployed internal AI troubleshooting agents via Dify and Microsoft 365 Copilot Studio connected to Atlassian knowledge bases.</li>
+              </ul>
+            </article>
+          </div>
+
+          <!-- Clean Profile Summary Strip -->
+          <div class="surface-card profile-strip">
+            <div class="profile-strip-left">
+              <img
+                src="/assets/portrait-studio.png"
+                alt="John Rey E. Valdez Jr."
+                class="profile-strip-photo"
+                width="64"
+                height="64"
+                loading="lazy"
+              />
+              <div>
+                <h3 class="profile-strip-name">John Rey E. Valdez Jr.</h3>
+                <p class="profile-strip-meta">
+                  B.S. Information Technology · Isabela State University (2021–2025) · 10× Industry Certified
+                </p>
+              </div>
             </div>
-
-            <div class="contact-card-actions">
-              <a href="#contact-form" class="cta-pill-orange-shadow">
-                <span class="status-dot" aria-hidden="true"></span>
-                Available for Remote Roles
-              </a>
+            <div class="profile-strip-actions">
               <a
                 href="/assets/John-Rey-Valdez-Resume-2026.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="resume-link-dark"
+                class="btn-secondary btn-compact"
               >
-                Download Resume PDF <span aria-hidden="true">↗</span>
+                Download Resume PDF
+              </a>
+              <a
+                href="https://www.linkedin.com/in/JohnReyValdez"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-ghost btn-compact"
+              >
+                LinkedIn ↗
               </a>
             </div>
           </div>
+        </div>
+      </section>
 
-          <!-- Right Card (Forged Orange) -->
-          <div class="contact-card contact-card-orange">
-            <div class="contact-form-head">
-              <h3 class="contact-headline-light">
-                Say Hello and Tell Me What You&rsquo;re Building.
-              </h3>
-              <p class="contact-availability">
-                Open for Remote Operations, Automation &amp; Web Projects
-              </p>
+      <!-- 4. INTERACTIVE SEGMENTED CAPABILITIES -->
+      <section class="section" id="capabilities" aria-labelledby="capabilities-heading">
+        <div class="container">
+          <div class="section-header-stack">
+            <p class="eyebrow">Capabilities</p>
+            <h2 id="capabilities-heading" class="section-title">Practical tools, wired cleanly.</h2>
+          </div>
+
+          <div class="segmented-wrap">
+            <div class="segmented-control" id="capability-tabs" role="tablist" aria-label="Capability domains">
+              <span class="segmented-indicator" id="capability-indicator" aria-hidden="true"></span>
+              <!-- Tabs rendered in main.ts -->
+            </div>
+          </div>
+
+          <div class="surface-card capability-panel" id="capability-panel" role="tabpanel" aria-live="polite">
+            <!-- Active capability content rendered in main.ts -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. CREDENTIALS & EDUCATION -->
+      <section class="section" id="credentials" aria-labelledby="credentials-heading">
+        <div class="container">
+          <div class="section-header-stack">
+            <p class="eyebrow">Credentials</p>
+            <h2 id="credentials-heading" class="section-title">Verified foundations.</h2>
+          </div>
+
+          <div class="credentials-grid" id="credentials-grid"></div>
+        </div>
+      </section>
+
+      <!-- 6. INTERACTIVE MECHANICAL LAB (SINGLE EARNED DELIGHT MOMENT) -->
+      <section class="section" id="lab" aria-labelledby="lab-heading">
+        <div class="container">
+          <div class="section-header-stack">
+            <p class="eyebrow">Interactive Lab</p>
+            <h2 id="lab-heading" class="section-title">Systems that mesh together.</h2>
+            <p class="section-lead">
+              Drag any gear into pitch-circle contact with the drive motor, link a timing belt
+              between pulleys, or adjust the drive speed.
+            </p>
+          </div>
+
+          <div class="surface-card lab-card">
+            <div class="gear-sandbox-hud" role="region" aria-label="Drivetrain controls">
+              <div class="gear-hud-status">
+                <span class="gear-status-dot" id="gear-status-dot" aria-hidden="true"></span>
+                <span class="gear-telemetry" id="gear-telemetry">Connected: 3/6 · 144 RPM</span>
+              </div>
+
+              <label class="gear-speed-control" for="gear-speed-slider">
+                <span class="gear-speed-label">Speed</span>
+                <input
+                  type="range"
+                  id="gear-speed-slider"
+                  min="-250"
+                  max="300"
+                  step="5"
+                  value="100"
+                  aria-label="Motor drive speed and direction"
+                />
+                <span class="gear-speed-readout" id="gear-speed-readout">90 RPM</span>
+              </label>
+
+              <div class="gear-hud-actions">
+                <button
+                  type="button"
+                  class="gear-hud-btn"
+                  id="gear-belt-btn"
+                  aria-pressed="false"
+                >
+                  Link Belt
+                </button>
+                <button type="button" class="gear-hud-btn btn-accent" id="gear-automesh-btn">
+                  Auto-Mesh
+                </button>
+                <button type="button" class="gear-hud-btn" id="gear-reset-btn">
+                  Reset
+                </button>
+              </div>
             </div>
 
-            <form
-              id="contact-form"
-              class="contact-form"
-              name="portfolio-contact"
-              method="POST"
-              data-netlify="true"
-              netlify-honeypot="bot-field"
-            >
-              <input type="hidden" name="form-name" value="portfolio-contact" />
-              <p class="sr-only">
-                <label>Don&rsquo;t fill this out if you&rsquo;re human: <input name="bot-field" /></label>
+            <div class="lab-canvas-stage" id="footer-physics-stage">
+              <canvas
+                id="footer-physics-canvas"
+                aria-label="Interactive mechanical gear and timing belt sandbox"
+              ></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. CONTACT -->
+      <section class="section contact-section" id="contact" aria-labelledby="contact-heading">
+        <div class="container">
+          <div class="contact-grid">
+            <div class="contact-info">
+              <p class="eyebrow">Contact</p>
+              <h2 id="contact-heading" class="section-title">Let&rsquo;s build something reliable.</h2>
+              <p class="section-lead">
+                Open for remote Virtual Executive Assistant, Workflow Automation, GoHighLevel, and
+                IT Operations engagements.
               </p>
 
-              <div class="form-grid">
-                <label class="field">
-                  <span class="field-label">Name *</span>
-                  <input type="text" name="name" required placeholder="Alex Morgan" autocomplete="name" />
-                </label>
-
-                <label class="field">
-                  <span class="field-label">Email *</span>
-                  <input
-                    type="email"
-                    name="email"
-                    required
-                    placeholder="alex@company.com"
-                    autocomplete="email"
-                  />
-                </label>
-
-                <label class="field">
-                  <span class="field-label">Company / Role</span>
-                  <input type="text" name="company" placeholder="Ops Lead · Acme Studio" />
-                </label>
-
-                <label class="field">
-                  <span class="field-label">Service Needed</span>
-                  <select name="service">
-                    <option value="GHL & CRM Automation">GHL &amp; CRM Automation</option>
-                    <option value="Workflow & Power Platform">Workflow &amp; Power Platform</option>
-                    <option value="Global IT & Cloud Support">Global IT &amp; Cloud Support</option>
-                    <option value="Web Funnels & Netlify">Web Funnels &amp; Netlify</option>
-                    <option value="AI Video & Social Pipeline">AI Video &amp; Social Pipeline</option>
-                    <option value="Virtual Executive Assistant">Virtual Executive Assistant</option>
-                  </select>
-                </label>
-
-                <label class="field">
-                  <span class="field-label">Timeline</span>
-                  <select name="timeline">
-                    <option value="Immediate / ASAP">Immediate / ASAP</option>
-                    <option value="Within 2–4 weeks">Within 2–4 weeks</option>
-                    <option value="Next quarter">Next quarter</option>
-                    <option value="Ongoing remote role">Ongoing remote role</option>
-                  </select>
-                </label>
-
-                <label class="field field-full">
-                  <span class="field-label">Message *</span>
-                  <textarea
-                    name="message"
-                    rows="3"
-                    required
-                    placeholder="Share your tools, bottlenecks, or the role you're hiring for..."
-                  ></textarea>
-                </label>
+              <div class="contact-direct-list">
+                <a href="mailto:johnrey.e.valdezjr@gmail.com" class="contact-direct-item">
+                  <span class="contact-direct-label">Email</span>
+                  <span class="contact-direct-value">johnrey.e.valdezjr@gmail.com</span>
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/JohnReyValdez"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="contact-direct-item"
+                >
+                  <span class="contact-direct-label">LinkedIn</span>
+                  <span class="contact-direct-value">linkedin.com/in/JohnReyValdez ↗</span>
+                </a>
+                <a
+                  href="/assets/John-Rey-Valdez-Resume-2026.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="contact-direct-item"
+                >
+                  <span class="contact-direct-label">Resume</span>
+                  <span class="contact-direct-value">John Rey E. Valdez Jr. (2026 PDF) ↓</span>
+                </a>
               </div>
+            </div>
 
-              <div class="form-footer">
-                <button type="submit" class="submit-btn-dark" id="contact-submit">
-                  Start a Project With Me
-                </button>
-                <p class="form-feedback" id="contact-feedback" role="status" aria-live="polite"></p>
-              </div>
-            </form>
+            <div class="surface-card contact-form-card">
+              <form
+                name="portfolio-contact"
+                method="POST"
+                data-netlify="true"
+                netlify-honeypot="bot-field"
+                class="contact-form"
+                id="contact-form"
+                novalidate
+              >
+                <input type="hidden" name="form-name" value="portfolio-contact" />
+                <p hidden style="display: none" aria-hidden="true">
+                  <label>Do not fill this out: <input name="bot-field" tabindex="-1" /></label>
+                </p>
+
+                <div class="form-grid">
+                  <label class="field">
+                    <span class="field-label">Name</span>
+                    <input
+                      type="text"
+                      name="name"
+                      required
+                      autocomplete="name"
+                      placeholder="Alex Mercer"
+                    />
+                  </label>
+
+                  <label class="field">
+                    <span class="field-label">Email</span>
+                    <input
+                      type="email"
+                      name="email"
+                      required
+                      autocomplete="email"
+                      placeholder="alex@company.com"
+                    />
+                  </label>
+
+                  <label class="field">
+                    <span class="field-label">Company or Role</span>
+                    <input
+                      type="text"
+                      name="company"
+                      autocomplete="organization"
+                      placeholder="Operations Lead · Studio"
+                    />
+                  </label>
+
+                  <label class="field">
+                    <span class="field-label">Focus Area</span>
+                    <select name="service">
+                      <option value="GHL & CRM Automation">GHL &amp; CRM Automation</option>
+                      <option value="Workflow & Power Platform">Workflow &amp; Power Platform</option>
+                      <option value="Global IT & Cloud Support">Global IT &amp; Cloud Support</option>
+                      <option value="Web Funnels & Netlify">Web Funnels &amp; Netlify</option>
+                      <option value="AI Video & Social Pipeline">AI Video &amp; Social Pipeline</option>
+                      <option value="Virtual Executive Assistant">Virtual Executive Assistant</option>
+                    </select>
+                  </label>
+
+                  <label class="field field-full">
+                    <span class="field-label">Project or Role Details</span>
+                    <textarea
+                      name="message"
+                      rows="4"
+                      required
+                      placeholder="Share your tools, bottlenecks, or the role you're hiring for..."
+                    ></textarea>
+                  </label>
+                </div>
+
+                <div class="form-footer">
+                  <button type="submit" class="btn-primary btn-full" id="contact-submit">
+                    Send Inquiry
+                  </button>
+                  <p class="form-feedback" id="contact-feedback" role="status" aria-live="polite"></p>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- 8. INTERACTIVE 2D PHYSICS FOOTER (100vh) -->
+    <!-- QUIET APPLE-STYLE FOOTER -->
     <footer class="site-footer" id="site-footer">
-      <div class="footer-top">
-        <a href="mailto:johnrey.e.valdezjr@gmail.com" class="footer-massive-email">
-          johnrey.e.valdezjr@gmail.com
-        </a>
-
-        <div class="footer-nav-row">
-          <nav class="footer-links" aria-label="Footer navigation">
-            <a href="#hero">Home</a>
-            <a href="#about">About</a>
-            <a href="#projects">Projects</a>
-            <a href="#services">Services</a>
-            <a href="#archive">Archive</a>
-          </nav>
-
-          <div class="footer-socials" aria-label="Social and resume links">
-            <a
-              href="https://www.linkedin.com/in/JohnReyValdez"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="social-icon-btn"
-              aria-label="LinkedIn"
-              title="LinkedIn"
-            >
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5A1.97 1.97 0 1 0 5.25 7.44A1.97 1.97 0 0 0 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.22 8.22C14.37 8.22 13.5 9.24 13.02 9.96V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.61V19.5H20.44V13.02Z"
-                />
-              </svg>
-            </a>
-            <a
-              href="mailto:johnrey.e.valdezjr@gmail.com"
-              class="social-icon-btn"
-              aria-label="Email John Rey"
-              title="Email"
-            >
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <path d="M3 7L12 13L21 7" />
-              </svg>
-            </a>
-            <a
-              href="/assets/John-Rey-Valdez-Resume-2026.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="social-icon-btn"
-              aria-label="Download Resume PDF"
-              title="Resume PDF"
-            >
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="12" y1="11" x2="12" y2="17" />
-                <polyline points="9 14 12 17 15 14" />
-              </svg>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <div class="footer-physics-stage" id="footer-physics-stage">
-        <div class="gear-sandbox-hud" role="region" aria-label="Interactive gear and belt drivetrain controls">
-          <div class="gear-hud-status">
-            <span class="gear-status-dot" id="gear-status-dot" aria-hidden="true"></span>
-            <span class="gear-telemetry" id="gear-telemetry">POWERED: 3/6 · 90 RPM</span>
-          </div>
-
-          <label class="gear-speed-control" for="gear-speed-slider">
-            <span class="gear-speed-label">DRIVE SPEED</span>
-            <input
-              type="range"
-              id="gear-speed-slider"
-              min="-250"
-              max="300"
-              step="5"
-              value="100"
-              aria-label="Motor drive speed and direction"
-            />
-            <span class="gear-speed-readout" id="gear-speed-readout">90 RPM</span>
-          </label>
-
-          <div class="gear-hud-actions">
-            <button
-              type="button"
-              class="gear-hud-btn"
-              id="gear-belt-btn"
-              aria-pressed="false"
-              title="Click two gears to link or remove a toothed timing belt"
-            >
-              + BELT LINK
-            </button>
-            <button type="button" class="gear-hud-btn btn-accent" id="gear-automesh-btn">
-              AUTO-MESH 6/6
-            </button>
-            <button type="button" class="gear-hud-btn" id="gear-reset-btn">
-              RESET
-            </button>
-          </div>
-        </div>
-
-        <canvas
-          id="footer-physics-canvas"
-          aria-label="Interactive mechanical gear and timing belt sandbox: drag gears to mesh teeth or link belts"
-        ></canvas>
-      </div>
-
-      <div class="footer-bottom-bar">
-        <span>©2026 JOHN REY E. VALDEZ JR.</span>
-        <span>BUILT WITH PRECISION · PH / GLOBAL REMOTE</span>
+      <div class="container footer-row">
+        <p class="footer-copy">© 2026 John Rey E. Valdez Jr.</p>
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <a href="#work">Work</a>
+          <a href="#experience">Experience</a>
+          <a href="#capabilities">Capabilities</a>
+          <a href="#credentials">Credentials</a>
+          <a href="#contact">Contact</a>
+        </nav>
       </div>
     </footer>
 
-    <!-- NATIVE DIALOG 1: SLIDE-OUT NAVIGATION DRAWER -->
+    <!-- NATIVE <dialog> 1: MOBILE NAVIGATION SHEET -->
     <dialog class="nav-drawer" id="nav-drawer" aria-label="Site navigation">
       <div class="nav-drawer-inner">
         <div class="nav-drawer-head">
-          <span class="mono-tag">NAVIGATION // 01–06</span>
-          <button type="button" class="dialog-close-btn" id="nav-drawer-close" aria-label="Close navigation">
-            ✕
+          <span class="eyebrow">Navigation</span>
+          <button
+            type="button"
+            class="icon-circle-btn"
+            id="nav-drawer-close"
+            aria-label="Close navigation menu"
+          >
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <line x1="5" y1="5" x2="15" y2="15" />
+              <line x1="15" y1="5" x2="5" y2="15" />
+            </svg>
           </button>
         </div>
 
-        <nav class="nav-drawer-links" aria-label="Primary sections">
-          <a href="#hero" class="drawer-link"><span>01</span>Home</a>
-          <a href="#about" class="drawer-link"><span>02</span>About</a>
-          <a href="#projects" class="drawer-link"><span>03</span>Projects</a>
-          <a href="#services" class="drawer-link"><span>04</span>Services</a>
-          <a href="#archive" class="drawer-link"><span>05</span>Archive</a>
-          <a href="#contact" class="drawer-link"><span>06</span>Contact</a>
+        <nav class="nav-drawer-links" aria-label="Mobile drawer links">
+          <a href="#hero" class="drawer-link">Overview</a>
+          <a href="#work" class="drawer-link">Selected Work</a>
+          <a href="#experience" class="drawer-link">Experience</a>
+          <a href="#capabilities" class="drawer-link">Capabilities</a>
+          <a href="#credentials" class="drawer-link">Credentials</a>
+          <a href="#lab" class="drawer-link">Interactive Lab</a>
+          <a href="#contact" class="drawer-link">Contact</a>
         </nav>
 
         <div class="nav-drawer-foot">
@@ -536,30 +494,34 @@
             href="/assets/John-Rey-Valdez-Resume-2026.pdf"
             target="_blank"
             rel="noopener noreferrer"
-            class="drawer-resume-btn"
+            class="btn-primary btn-full"
           >
-            Download Resume PDF <span>↗</span>
-          </a>
-          <a href="mailto:johnrey.e.valdezjr@gmail.com" class="drawer-email">
-            johnrey.e.valdezjr@gmail.com
+            Download Resume PDF
           </a>
         </div>
       </div>
     </dialog>
 
-    <!-- NATIVE DIALOG 2: CASE STUDY MODAL -->
+    <!-- NATIVE <dialog> 2: CASE STUDY SHEET -->
     <dialog class="project-modal" id="project-modal" aria-labelledby="modal-project-title">
       <div class="project-modal-inner">
         <div class="project-modal-topbar">
-          <span class="mono-tag" id="modal-project-badge">CASE STUDY</span>
-          <button type="button" class="dialog-close-btn" id="project-modal-close" aria-label="Close case study">
-            ✕
+          <span class="eyebrow" id="modal-project-badge">Case Study</span>
+          <button
+            type="button"
+            class="icon-circle-btn"
+            id="project-modal-close"
+            aria-label="Close case study"
+          >
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <line x1="5" y1="5" x2="15" y2="15" />
+              <line x1="15" y1="5" x2="5" y2="15" />
+            </svg>
           </button>
         </div>
 
         <div class="project-modal-body">
-          <h2 class="modal-project-title" id="modal-project-title"></h2>
-
+          <h2 id="modal-project-title" class="modal-project-title">Project Title</h2>
           <div class="modal-meta-pills" id="modal-meta-pills"></div>
 
           <div class="modal-hero-media">
@@ -570,29 +532,29 @@
 
           <div class="modal-narrative-grid">
             <div class="modal-narrative-block">
-              <span class="mono-tag mono-tag-orange">THE CHALLENGE</span>
+              <span class="eyebrow">Challenge</span>
               <p id="modal-project-challenge"></p>
             </div>
             <div class="modal-narrative-block">
-              <span class="mono-tag mono-tag-blue">THE SOLUTION</span>
+              <span class="eyebrow">Solution</span>
               <p id="modal-project-solution"></p>
             </div>
           </div>
 
           <div class="modal-outcomes-wrap">
-            <span class="mono-tag">KEY OUTCOMES</span>
+            <span class="eyebrow">Key Outcomes</span>
             <ul class="modal-outcomes-list" id="modal-project-outcomes"></ul>
           </div>
 
           <div class="modal-stack-wrap">
-            <span class="mono-tag">STACK &amp; TOOLS</span>
+            <span class="eyebrow">Tools &amp; Stack</span>
             <div class="modal-stack-pills" id="modal-project-stack"></div>
           </div>
         </div>
 
         <div class="project-modal-footer">
-          <button type="button" class="modal-next-btn" id="modal-next-project">
-            Next Project <span aria-hidden="true">→</span>
+          <button type="button" class="btn-secondary btn-compact" id="modal-next-project">
+            Next Case Study →
           </button>
         </div>
       </div>

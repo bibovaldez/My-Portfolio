@@ -118,6 +118,7 @@ export function initFooterPlayground(
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
   let lastDpr = 0;
   let modulePx = 9.5; // px per tooth module (pitchDiameter = teeth * modulePx)
+  let hudPad = 24; // HUD now sits cleanly above the canvas stage — zero overlap!
 
   let speedFactor = 1.0; // 1.0 = 90 RPM
   let beltMode = false;
@@ -128,9 +129,9 @@ export function initFooterPlayground(
       id: 'automation',
       label: 'AUTOMATION',
       teeth: 16,
-      color: '#FF5A1F',
-      hubColor: '#0B0F14',
-      textColor: '#ECEEE9',
+      color: '#FF5E2B',
+      hubColor: '#090A0C',
+      textColor: '#F5F5F7',
       style: 'motor',
       fixed: true,
       x: 0,
@@ -151,9 +152,9 @@ export function initFooterPlayground(
       id: 'web-dev',
       label: 'WEB DEV',
       teeth: 14,
-      color: '#3B82F6',
-      hubColor: '#0B0F14',
-      textColor: '#ECEEE9',
+      color: '#A1A1A6',
+      hubColor: '#090A0C',
+      textColor: '#F5F5F7',
       style: 'pulley',
       fixed: false,
       x: 0,
@@ -220,9 +221,9 @@ export function initFooterPlayground(
       id: 'ghl-crm',
       label: 'GHL CRM',
       teeth: 12,
-      color: '#3B82F6',
-      hubColor: '#0B0F14',
-      textColor: '#ECEEE9',
+      color: '#8E8E93',
+      hubColor: '#090A0C',
+      textColor: '#F5F5F7',
       style: 'spur',
       fixed: false,
       x: 0,
@@ -243,9 +244,9 @@ export function initFooterPlayground(
       id: 'ai-agents',
       label: 'AI AGENTS',
       teeth: 8,
-      color: '#FF5A1F',
-      hubColor: '#0B0F14',
-      textColor: '#ECEEE9',
+      color: '#FF5E2B',
+      hubColor: '#090A0C',
+      textColor: '#F5F5F7',
       style: 'pinion',
       fixed: false,
       x: 0,
@@ -269,8 +270,9 @@ export function initFooterPlayground(
   const sparks: SparkParticle[] = [];
 
   function computeRadii(): void {
-    const scaleByW = Math.min(1.08, Math.max(0.54, width / 1280));
-    const scaleByH = Math.min(1.08, Math.max(0.54, height / 440));
+    const minScale = width < 640 ? 0.5 : 0.54;
+    const scaleByW = Math.min(1.08, Math.max(minScale, width / 1280));
+    const scaleByH = Math.min(1.08, Math.max(minScale, height / 440));
     const s = Math.min(scaleByW, scaleByH);
     modulePx = 10.2 * s;
 
@@ -297,9 +299,62 @@ export function initFooterPlayground(
     }
   }
 
+  // Phone layout: motor + web dev + belt on row 1, bull gear / pinion / spur hanging below
+  function narrowMeshPositions(): Array<[number, number]> {
+    computeRadii();
+    const x0 = Math.max(gears[0].outerR + 18, width * 0.15);
+    const y0 = hudPad + gears[0].outerR + 8;
+    const d01 = gears[0].pitchR + gears[1].pitchR;
+    const x1 = x0 + d01;
+    const span = Math.max(modulePx * 14, 64);
+    const x2 = Math.min(width - gears[2].outerR - 14, x1 + span);
+    const d23 = gears[2].pitchR + gears[3].pitchR;
+    const x3 = x2 + Math.cos(1.45) * d23;
+    const y3 = y0 + Math.sin(1.45) * d23;
+    const d04 = gears[0].pitchR + gears[4].pitchR;
+    const x4 = x0 + Math.cos(1.1) * d04;
+    const y4 = y0 + Math.sin(1.1) * d04;
+    const d35 = gears[3].pitchR + gears[5].pitchR;
+    const x5 = x3 + Math.cos(0.2) * d35;
+    const y5 = y3 + Math.sin(0.2) * d35;
+    return [
+      [x0, y0],
+      [x1, y0],
+      [x2, y0],
+      [x3, y3],
+      [x4, y4],
+      [x5, y5],
+    ];
+  }
+
+  function applyNarrowLayout(): void {
+    const pos = narrowMeshPositions();
+    // Motor, web dev (meshed) and systems (belt-driven) start live
+    for (let i = 0; i < 3; i++) {
+      gears[i].x = pos[i][0];
+      gears[i].y = pos[i][1];
+      gears[i].targetX = null;
+      gears[i].targetY = null;
+    }
+    // The three loose gears wait along the bottom row, ready to drag
+    const rowY = (g: GearNode) => height - g.outerR - 14;
+    const slots = [0.2, 0.52, 0.84];
+    [3, 4, 5].forEach((gi, k) => {
+      gears[gi].x = Math.max(gears[gi].outerR + 10, Math.min(width - gears[gi].outerR - 10, width * slots[k]));
+      gears[gi].y = rowY(gears[gi]);
+      gears[gi].targetX = null;
+      gears[gi].targetY = null;
+    });
+    belts = [{ a: 1, b: 2, phase: 0 }];
+  }
+
   function applyInitialLayout(): void {
     computeRadii();
-    const hudTopPad = 78;
+    if (width < 640) {
+      applyNarrowLayout();
+      return;
+    }
+    const hudTopPad = hudPad;
     const usableH = Math.max(180, height - hudTopPad);
 
     // Fixed Motor 16T on left
@@ -343,7 +398,21 @@ export function initFooterPlayground(
 
   function triggerAutoMeshAll(): void {
     computeRadii();
-    const hudTopPad = 76;
+    if (width < 640) {
+      const pos = narrowMeshPositions();
+      for (let i = 1; i < gears.length; i++) {
+        gears[i].targetX = pos[i][0];
+        gears[i].targetY = pos[i][1];
+      }
+      gears[0].x = pos[0][0];
+      gears[0].y = pos[0][1];
+      if (!belts.some((b) => (b.a === 1 && b.b === 2) || (b.a === 2 && b.b === 1))) {
+        belts.push({ a: 1, b: 2, phase: 0 });
+      }
+      spawnSparks(pos[3][0], pos[3][1], '#FF5A1F', 16);
+      return;
+    }
+    const hudTopPad = hudPad;
     const midY = hudTopPad + (height - hudTopPad) * 0.52;
 
     // Build a complete 6-gear + timing-belt multi-stage transmission across the pegboard!
@@ -406,7 +475,7 @@ export function initFooterPlayground(
   function clampToStage(g: GearNode, nx: number, ny: number): [number, number] {
     const minX = g.outerR + 14;
     const maxX = Math.max(minX, width - g.outerR - 14);
-    const minY = 66 + g.outerR;
+    const minY = hudPad - 12 + g.outerR;
     const maxY = Math.max(minY, height - g.outerR - 12);
     return [Math.max(minX, Math.min(maxX, nx)), Math.max(minY, Math.min(maxY, ny))];
   }
@@ -664,10 +733,10 @@ export function initFooterPlayground(
       c.fill();
     }
 
-    c.fillStyle = 'rgba(236, 238, 233, 0.65)';
-    c.font = '600 9px "JetBrains Mono", monospace';
+    c.fillStyle = 'rgba(245, 245, 247, 0.5)';
+    c.font = '600 8.5px "JetBrains Mono", monospace';
     c.textAlign = 'center';
-    c.fillText('FIXED DRIVE MOTOR', 0, plateH / 2 - 6);
+    c.fillText('DRIVE', 0, -plateH / 2 + 12);
     c.restore();
   }
 
@@ -716,15 +785,15 @@ export function initFooterPlayground(
     traceSpurGear(c, g.teeth, g.rootR, g.outerR, g.pitchR);
     // Subtle metallic radial gradient
     const grad = c.createRadialGradient(-g.outerR * 0.25, -g.outerR * 0.25, 4, 0, 0, g.outerR);
-    if (g.color === '#FF5A1F') {
-      grad.addColorStop(0, '#FF7847');
-      grad.addColorStop(1, '#E0440C');
-    } else if (g.color === '#3B82F6') {
-      grad.addColorStop(0, '#60A5FA');
-      grad.addColorStop(1, '#2563EB');
+    if (g.color === '#FF5E2B' || g.color === '#FF5A1F') {
+      grad.addColorStop(0, '#FF7A4D');
+      grad.addColorStop(1, '#E54B1A');
+    } else if (g.color === '#A1A1A6' || g.color === '#8E8E93') {
+      grad.addColorStop(0, '#8E939D');
+      grad.addColorStop(1, '#585D66');
     } else {
-      grad.addColorStop(0, '#F7F8F5');
-      grad.addColorStop(1, '#CFD5DC');
+      grad.addColorStop(0, '#F5F5F7');
+      grad.addColorStop(1, '#C7CBD2');
     }
     c.fillStyle = grad;
     c.fill();
@@ -800,28 +869,28 @@ export function initFooterPlayground(
 
     // Upright crisp technical label plate & live RPM badge!
     const rpm = Math.round(Math.abs((g.omega * 60) / (Math.PI * 2)));
-    const pillText = `${g.label} · ${g.teeth}T`;
+    const pillText = width < 640 ? `${g.teeth}T` : `${g.label} · ${g.teeth}T`;
     c.font = '700 11px "Antonio", sans-serif';
-    const textW = Math.max(c.measureText(pillText).width + 16, 66);
+    const textW = Math.max(c.measureText(pillText).width + 16, 44);
 
-    const badgeY = g.outerR * 0.44;
-    c.fillStyle = 'rgba(11, 15, 20, 0.9)';
-    c.strokeStyle = g.powered ? '#FF5A1F' : 'rgba(236, 238, 233, 0.28)';
-    c.lineWidth = 1.3;
+    const badgeY = g.outerR + 12;
+    c.fillStyle = 'rgba(14, 16, 20, 0.92)';
+    c.strokeStyle = g.powered ? 'rgba(255, 94, 43, 0.55)' : 'rgba(245, 245, 247, 0.18)';
+    c.lineWidth = 1;
     c.beginPath();
-    c.roundRect(-textW / 2, badgeY - 10, textW, 20, 6);
+    c.roundRect(-textW / 2, badgeY - 9, textW, 18, 9);
     c.fill();
     c.stroke();
 
-    c.fillStyle = '#ECEEE9';
+    c.fillStyle = '#F5F5F7';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(pillText, 0, badgeY + 0.5);
+    c.fillText(pillText, 0, badgeY);
 
-    // Center axle pin & live RPM micro-readout
+    // Center axle pin & live RPM micro-readout (never collides with label below!)
     c.font = '600 9px "JetBrains Mono", monospace';
-    c.fillStyle = g.powered && rpm > 0 ? '#FF5A1F' : 'rgba(236, 238, 233, 0.6)';
-    c.fillText(g.fixed ? 'MOTOR' : rpm > 0 ? `${rpm}RPM` : 'DRAG', 0, 0.5);
+    c.fillStyle = g.powered && rpm > 0 ? '#FF5E2B' : 'rgba(245, 245, 247, 0.55)';
+    c.fillText(g.fixed ? 'DRIVE' : rpm > 0 ? `${rpm}` : 'DRAG', 0, 0.5);
 
     c.restore();
   }
@@ -972,6 +1041,7 @@ export function initFooterPlayground(
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove, { passive: true });
   window.addEventListener('pointerup', onPointerUp, { passive: true });
+  window.addEventListener('pointercancel', onPointerUp, { passive: true });
   canvas.addEventListener('touchmove', onTouchMove, { passive: false });
 
   // Bounded ResizeObserver (strictly guarded against feedback loops)
@@ -980,8 +1050,9 @@ export function initFooterPlayground(
     const rawW = containerEl.clientWidth || 1200;
     const rawH = containerEl.clientHeight || 440;
     const w = Math.max(320, Math.round(rawW));
-    const h = Math.max(280, Math.min(480, Math.round(rawH)));
+    const h = Math.max(280, Math.min(560, Math.round(rawH)));
     const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    hudPad = 22;
 
     if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 2 && nextDpr === lastDpr) {
       return;
@@ -1068,7 +1139,7 @@ export function initFooterPlayground(
     ctx.fillStyle = 'rgba(236, 238, 233, 0.09)';
     const gridStep = 32;
     for (let gx = 20; gx < width; gx += gridStep) {
-      for (let gy = 74; gy < height - 10; gy += gridStep) {
+      for (let gy = hudPad - 4; gy < height - 10; gy += gridStep) {
         ctx.fillRect(gx - 1, gy - 1, 2, 2);
       }
     }
@@ -1149,6 +1220,7 @@ export function initFooterPlayground(
     canvas.removeEventListener('pointerdown', onPointerDown);
     canvas.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
     canvas.removeEventListener('touchmove', onTouchMove);
     ro.disconnect();
     io.disconnect();

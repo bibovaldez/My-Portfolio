@@ -1,50 +1,57 @@
 /* ==========================================================================
-   DESIGN TOKENS — INDUSTRIAL-TECH 4-TOKEN PALETTE & TYPOGRAPHY
+   APPLE PRO DARK GRAPHITE — DESIGN TOKENS & OPTICAL TYPOGRAPHY
    ========================================================================== */
 
 :root {
-  /* Core 4-Token Industrial Palette */
-  --bg-dark: #0B0F14;
-  --surface-light: #ECEEE9;
-  --accent-primary: #FF5A1F;
-  --accent-secondary: #3B82F6;
+  /* Palette: Tinted Graphite Neutrals + Single Disciplined Ember Accent */
+  --bg-canvas: #090a0c;
+  --bg-elevated: #14161b;
+  --bg-elevated-hover: #1a1d24;
+  --bg-subtle: #111318;
 
-  /* Derived Neutrals (tinted strictly from the 4 core tokens) */
-  --bg-elevated: #121821;
-  --bg-panel: #161E29;
-  --border-dark: rgba(236, 238, 233, 0.14);
-  --border-light: rgba(11, 15, 20, 0.14);
-  --text-on-dark: #ECEEE9;
-  --text-muted-dark: rgba(236, 238, 233, 0.72);
-  --text-on-light: #0B0F14;
-  --text-muted-light: rgba(11, 15, 20, 0.72);
+  /* Translucent Chrome Materials (Apple Design §12) */
+  --material-chrome: rgba(20, 22, 27, 0.74);
+  --material-sheet: rgba(18, 20, 25, 0.88);
+  --material-blur: blur(20px) saturate(180%);
 
-  /* Typography */
-  --font-display: 'Antonio', sans-serif;
-  --font-hero: 'Chakra Petch', sans-serif;
-  --font-script: 'Caveat', cursive;
-  --font-mono: 'JetBrains Mono', monospace;
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  /* Specular Hairline Borders */
+  --border-subtle: rgba(245, 245, 247, 0.08);
+  --border-medium: rgba(245, 245, 247, 0.14);
+  --border-catchlight: rgba(255, 255, 255, 0.16);
 
-  /* Radii & Spacing */
-  --radius-hero: 24px;
-  --radius-card: 32px;
-  --radius-pill: 999px;
+  /* Ink Hierarchy */
+  --ink-primary: #f5f5f7;
+  --ink-secondary: #a1a1a6;
+  --ink-tertiary: #6e6e73;
+
+  /* Single Signature Accent */
+  --accent: #ff5e2b;
+  --accent-soft: rgba(255, 94, 43, 0.14);
+  --accent-border: rgba(255, 94, 43, 0.42);
+  --ink-on-accent: #090a0c;
+  --status-green: #30d158;
+
+  /* Typography: Platform Optical System Sans + Clean Mono */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii & Spacing Scale */
   --radius-sm: 10px;
-  --nav-height: 86px;
-  --gutter: clamp(16px, 3vw, 40px);
-  --max-width: 1440px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
 
-  /* Hard Industrial Shadows */
-  --shadow-hard-dark: 6px 6px 0 #0B0F14;
-  --shadow-hard-titanium: 6px 6px 0 #ECEEE9;
-  --shadow-hard-orange: 6px 6px 0 #FF5A1F;
+  --nav-height: 76px;
+  --gutter: clamp(20px, 4vw, 48px);
+  --max-width: 1180px;
+  --section-space: clamp(88px, 12vh, 148px);
 
-  /* Motion (strong exponential ease-out curves — zero bounce overshoot) */
+  /* Motion: Critically Damped Exponential Curves (No Elastic/Bounce Slop) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-spring: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* Base Reset */
@@ -57,22 +64,29 @@
 }
 
 html {
-  background-color: var(--bg-dark);
-  color: var(--text-on-dark);
-  font-family: var(--font-body);
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.55;
+  font-optical-sizing: auto;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   overflow-x: clip;
 }
 
 body {
-  background-color: var(--bg-dark);
-  color: var(--text-on-dark);
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
   min-height: 100vh;
   overflow-x: clip;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--ink-on-accent);
 }
 
 img,
@@ -102,7 +116,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-primary);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -118,12 +132,14 @@ button {
   border: 0;
 }
 
+/* ==========================================================================
+   ACCESSIBILITY: REDUCED MOTION, REDUCED TRANSPARENCY & HIGH CONTRAST
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  /* Keep gentle opacity/color state feedback while disabling movement animations */
   *,
   *::before,
   *::after {
@@ -131,5 +147,21 @@ button {
     animation-iteration-count: 1 !important;
     transition-property: opacity, color, background-color, border-color !important;
     transition-duration: 180ms !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --material-chrome: #14161b;
+    --material-sheet: #14161b;
+    --material-blur: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border-subtle: rgba(245, 245, 247, 0.24);
+    --border-medium: rgba(245, 245, 247, 0.42);
+    --ink-secondary: #d1d1d6;
   }
 }
