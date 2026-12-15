@@ -52,48 +52,51 @@ const FRAGMENT_SHADER = /* glsl */ `
   void main() {
     vec2 uv = vUv;
 
-    // 1. Subtle interactive cursor water ripple across active photo
+    // 1. Controlled micro-optical parallax across active studio backdrop
     vec2 aspectVec = vec2(uRes.x / max(uRes.y, 1.0), 1.0);
     float distToMouse = length((uv - uMouse) * aspectVec);
-    float mouseRipple = exp(-distToMouse * 7.5) * sin(distToMouse * 34.0 - uTime * 5.5) * 0.014 * uHoverStrength;
-    vec2 cursorOffset = normalize((uv - uMouse) + vec2(0.0001)) * mouseRipple;
+    float mouseRipple = exp(-distToMouse * 8.5) * sin(distToMouse * 28.0 - uTime * 4.2) * 0.0055 * uHoverStrength;
+    vec2 parallaxShift = (uMouse - vec2(0.5)) * -0.012;
+    vec2 cursorOffset = normalize((uv - uMouse) + vec2(0.0001)) * mouseRipple + parallaxShift;
 
-    // 2. Liquid hover transition wave between current and next slide
+    // 2. Refined liquid studio crossfade between current and next slide
     float p = clamp(uProgress, 0.0, 1.0);
     float bell = sin(p * 3.14159265);
-    vec2 flow = fluidField(uv * 1.15, uTime * 0.85 + uDirection * 1.4);
+    vec2 flow = fluidField(uv * 1.1, uTime * 0.65 + uDirection * 1.2);
 
-    // Organic directional liquid sweep mask
     float liquidMask = smoothstep(
       0.0,
       1.0,
-      p * 1.32 - (uv.x * 0.18 * uDirection + (1.0 - uv.y) * 0.12) + (flow.x * 0.08 * bell)
+      p * 1.28 - (uv.x * 0.14 * uDirection + (1.0 - uv.y) * 0.1) + (flow.x * 0.045 * bell)
     );
 
-    vec2 dispCurrent = flow * (0.085 * liquidMask * bell) + cursorOffset;
-    vec2 dispNext = -flow * (0.085 * (1.0 - liquidMask) * bell) + cursorOffset;
+    vec2 dispCurrent = flow * (0.036 * liquidMask * bell) + cursorOffset;
+    vec2 dispNext = -flow * (0.036 * (1.0 - liquidMask) * bell) + cursorOffset;
 
-    vec2 uvCur = clamp(coverUv(uv + dispCurrent, uRes, uTexResCurrent), 0.002, 0.998);
-    vec2 uvNxt = clamp(coverUv(uv + dispNext, uRes, uTexResNext), 0.002, 0.998);
+    vec2 uvCur = clamp(coverUv(uv + dispCurrent, uRes, uTexResCurrent), 0.004, 0.996);
+    vec2 uvNxt = clamp(coverUv(uv + dispNext, uRes, uTexResNext), 0.004, 0.996);
 
-    // Subtle RGB liquid refraction split only during the peak of the wave
-    float chroma = 0.0065 * bell;
+    // Zero RGB fringing at rest; ultra-subtle optical glass dispersion only mid-transition
+    float chroma = 0.0018 * bell;
     vec3 colCur = vec3(
-      texture2D(uTexCurrent, clamp(uvCur + vec2(chroma, 0.0), 0.002, 0.998)).r,
+      texture2D(uTexCurrent, clamp(uvCur + vec2(chroma, 0.0), 0.004, 0.996)).r,
       texture2D(uTexCurrent, uvCur).g,
-      texture2D(uTexCurrent, clamp(uvCur - vec2(chroma, 0.0), 0.002, 0.998)).b
+      texture2D(uTexCurrent, clamp(uvCur - vec2(chroma, 0.0), 0.004, 0.996)).b
     );
 
     vec3 colNxt = vec3(
-      texture2D(uTexNext, clamp(uvNxt + vec2(chroma, 0.0), 0.002, 0.998)).r,
+      texture2D(uTexNext, clamp(uvNxt + vec2(chroma, 0.0), 0.004, 0.996)).r,
       texture2D(uTexNext, uvNxt).g,
-      texture2D(uTexNext, clamp(uvNxt - vec2(chroma, 0.0), 0.002, 0.998)).b
+      texture2D(uTexNext, clamp(uvNxt - vec2(chroma, 0.0), 0.004, 0.996)).b
     );
 
     vec3 finalCol = mix(colCur, colNxt, liquidMask);
 
-    // Editorial dark-studio grading so foreground typography stays razor-sharp
-    finalCol = pow(finalCol, vec3(1.04)) * 0.78;
+    // Low-contrast dark-graphite studio grading (#171A1D floor) so foreground typography never competes
+    float luma = dot(finalCol, vec3(0.299, 0.587, 0.114));
+    vec3 mutedCol = mix(vec3(luma), finalCol, 0.62);
+    vec3 graphiteFloor = vec3(0.090, 0.102, 0.114);
+    finalCol = mix(graphiteFloor, pow(mutedCol, vec3(1.06)), 0.72);
 
     gl_FragColor = vec4(finalCol, 1.0);
   }
@@ -126,8 +129,8 @@ export function initHeroLiquidSlideshow(
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  // Fallback 1x1 dark obsidian texture while real photos decode
-  const fallbackData = new Uint8Array([13, 18, 25, 255]);
+  // Fallback 1x1 dark graphite (#171A1D) texture while real photos decode
+  const fallbackData = new Uint8Array([23, 26, 29, 255]);
   const fallbackTex = new THREE.DataTexture(fallbackData, 1, 1);
   fallbackTex.needsUpdate = true;
 

@@ -3,21 +3,24 @@
    ========================================================================== */
 
 :root {
-  /* Core 4-Token Industrial Palette */
-  --bg-dark: #0B0F14;
-  --surface-light: #ECEEE9;
-  --accent-primary: #FF5A1F;
-  --accent-secondary: #3B82F6;
+  /* Core 5-Token Luxury Industrial Palette */
+  --bg-dark: #171A1D;       /* Graphite */
+  --steel: #303438;         /* Steel */
+  --surface-light: #E9EAE7; /* Titanium */
+  --accent-primary: #FF4B1F;/* Signal Orange */
+  --accent-secondary: #347CF0; /* Electric Blue */
 
-  /* Derived Neutrals (tinted strictly from the 4 core tokens) */
-  --bg-elevated: #121821;
-  --bg-panel: #161E29;
-  --border-dark: rgba(236, 238, 233, 0.14);
-  --border-light: rgba(11, 15, 20, 0.14);
-  --text-on-dark: #ECEEE9;
-  --text-muted-dark: rgba(236, 238, 233, 0.72);
-  --text-on-light: #0B0F14;
-  --text-muted-light: rgba(11, 15, 20, 0.72);
+  /* Derived Neutrals (tinted strictly from Graphite, Steel & Titanium — zero #000/#fff) */
+  --bg-deep: #111417;
+  --bg-elevated: #1E2227;
+  --bg-panel: #252A30;
+  --border-dark: rgba(233, 234, 231, 0.13);
+  --border-steel: rgba(48, 52, 56, 0.88);
+  --border-light: rgba(23, 26, 29, 0.15);
+  --text-on-dark: #E9EAE7;
+  --text-muted-dark: rgba(233, 234, 231, 0.74);
+  --text-on-light: #171A1D;
+  --text-muted-light: rgba(23, 26, 29, 0.72);
 
   /* Typography */
   --font-display: 'Antonio', sans-serif;
@@ -27,18 +30,18 @@
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 
   /* Radii & Spacing */
-  --radius-hero: 24px;
-  --radius-card: 32px;
+  --radius-hero: 22px;
+  --radius-card: 28px;
   --radius-pill: 999px;
   --radius-sm: 10px;
-  --nav-height: 86px;
+  --nav-height: 84px;
   --gutter: clamp(16px, 3vw, 40px);
   --max-width: 1440px;
 
-  /* Hard Industrial Shadows */
-  --shadow-hard-dark: 6px 6px 0 #0B0F14;
-  --shadow-hard-titanium: 6px 6px 0 #ECEEE9;
-  --shadow-hard-orange: 6px 6px 0 #FF5A1F;
+  /* Precision Machined Shadows */
+  --shadow-hard-dark: 5px 5px 0 #111417;
+  --shadow-hard-titanium: 5px 5px 0 #E9EAE7;
+  --shadow-hard-orange: 5px 5px 0 #FF4B1F;
 
   /* Motion (strong exponential ease-out curves — zero bounce overshoot) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

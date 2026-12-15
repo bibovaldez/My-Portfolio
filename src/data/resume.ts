@@ -16,10 +16,13 @@ export interface MarqueeTile {
 
 export interface ProjectCaseStudy {
   id: string;
+  category: string;
+  shortTitle: string;
   badgeLine1: string;
   badgeLine2: string;
   title: string;
   image: string;
+  heroBackdrop: string;
   imageAlt: string;
   year: string;
   organization: string;
@@ -86,45 +89,38 @@ export const PROFILE = {
 export const HERO_SLIDES: HeroSlide[] = [
   {
     id: 1,
-    src: '/assets/real-hero-1.jpg',
-    alt: 'Real-world precision hardware circuit board macro engineering',
-    label: '01 · SYSTEMS',
-    caption: 'Precision Workflow Automation',
+    src: '/assets/hero-watch-graphite.jpg',
+    alt: 'Dark-graphite studio macro of an oversized precision mechanical timepiece',
+    label: '01 · WORKFLOW AUTOMATION',
+    caption: 'Aesthoria GHL & Netlify Funnel',
   },
   {
     id: 2,
-    src: '/assets/real-hero-2.jpg',
-    alt: 'Real-world modern developer workstation with laptop and code',
-    label: '02 · PIPELINES',
-    caption: 'GHL, Webhooks & Power Platform',
+    src: '/assets/real-hero-5.jpg',
+    alt: 'Multi-track post-production video timeline and automated media QA engine',
+    label: '02 · BUSINESS OPERATIONS',
+    caption: 'AI Video Production Pipeline',
   },
   {
     id: 3,
-    src: '/assets/real-hero-3.jpg',
-    alt: 'Real-world software engineering workspace with code display',
-    label: '03 · DIGITAL OPS',
-    caption: 'Executive Operations & SOPs',
+    src: '/assets/real-proj-3.jpg',
+    alt: 'Live telemetry and global ticket routing analytics display',
+    label: '03 · SYSTEMS INTEGRATION',
+    caption: 'Global Case Dispatcher System',
   },
   {
     id: 4,
-    src: '/assets/real-hero-4.jpg',
-    alt: 'Real-world enterprise cloud data center server racks',
-    label: '04 · CLOUD & IT',
-    caption: 'Azure & Global Service Desk',
+    src: '/assets/real-hero-3.jpg',
+    alt: 'Software engineering workspace running enterprise license automation workflows',
+    label: '04 · EXECUTIVE OPERATIONS',
+    caption: 'Software License Management App',
   },
   {
     id: 5,
-    src: '/assets/real-hero-5.jpg',
-    alt: 'Real-world video editing timeline and post-production studio',
-    label: '05 · AI MEDIA',
-    caption: 'HyperFrames & FFmpeg Pipelines',
-  },
-  {
-    id: 6,
-    src: '/assets/real-hero-6.jpg',
-    alt: 'Real-world precision mechanical timepiece craftsmanship',
-    label: '06 · PRECISION',
-    caption: 'Systems Built Like Clockwork',
+    src: '/assets/real-hero-4.jpg',
+    alt: 'Enterprise cloud server racks and structured patch cabling in a dark data center',
+    label: '05 · AI AGENT SYSTEMS',
+    caption: 'Teams Identity & AI Support Agent',
   },
 ];
 
@@ -142,11 +138,14 @@ export const MARQUEE_TILES: MarqueeTile[] = [
 export const PROJECTS: ProjectCaseStudy[] = [
   {
     id: 'aesthoria-ghl-funnel',
+    category: 'Workflow Automation',
+    shortTitle: 'Aesthoria GHL Funnel',
     badgeLine1: 'CRM &',
     badgeLine2: 'FUNNELS',
     title: 'Aesthoria GHL & Netlify Funnel',
     image: '/assets/real-proj-1.jpg',
-    imageAlt: '3D render of a high-converting CRM automation funnel and webhook connectors',
+    heroBackdrop: '/assets/hero-watch-graphite.jpg',
+    imageAlt: 'Analytics dashboard showing live conversion funnel and automated CRM lead intake',
     year: '2026',
     organization: 'Aesthoria Med Spa',
     role: 'Digital Ops & Automation',
@@ -165,11 +164,14 @@ export const PROJECTS: ProjectCaseStudy[] = [
   },
   {
     id: 'ai-video-pipeline',
+    category: 'Business Operations',
+    shortTitle: 'AI Video Pipeline',
     badgeLine1: 'AI VIDEO',
     badgeLine2: 'PIPELINE',
     title: 'AI Video Production Pipeline',
-    image: '/assets/real-proj-2.jpg',
-    imageAlt: '3D render of an AI video production engine with glowing timeline tracks and waveforms',
+    image: '/assets/real-hero-5.jpg',
+    heroBackdrop: '/assets/real-hero-5.jpg',
+    imageAlt: 'Multi-track video editing timeline with timecode markers, clips, and synchronized audio waveforms',
     year: '2026',
     organization: 'Aesthoria Med Spa',
     role: 'Content & AI Systems',
@@ -178,7 +180,7 @@ export const PROJECTS: ProjectCaseStudy[] = [
     challenge:
       'Producing consistent weekly Instagram Reels, TikToks, Stories, and carousels to strict brand guidelines was bottlenecked by repetitive manual editing and QA.',
     solution:
-      'Built a repeatable production pipeline combining Claude Code, HyperFrames, and FFmpeg for local speech-to-text transcription, clean word-edge cuts, on-brand motion graphics, and covers — validated by automated Python quality checks before owner approval.',
+      'Built a repeatable production pipeline combining Claude Code, HyperFrames, and FFmpeg for local speech-to-text transcription, clean word-edge cuts, on-brand motion graphics, and covers, validated by automated Python quality checks before owner approval.',
     outcomes: [
       'Delivered end-to-end Reels, Stories, carousels, covers, and captions on a set weekly schedule.',
       'Standardized visual QA with automated Python checks prior to owner review.',
@@ -188,11 +190,14 @@ export const PROJECTS: ProjectCaseStudy[] = [
   },
   {
     id: 'global-case-dispatcher',
+    category: 'Systems Integration',
+    shortTitle: 'Global Case Dispatcher',
     badgeLine1: 'ENTERPRISE',
     badgeLine2: 'ROUTING',
     title: 'Global Case Dispatcher System',
     image: '/assets/real-proj-3.jpg',
-    imageAlt: '3D render of an automated global ticket dispatcher hexagonal routing matrix',
+    heroBackdrop: '/assets/real-proj-3.jpg',
+    imageAlt: 'Dark telemetry monitor charting real-time global ticket dispatch load and response metrics',
     year: '2025',
     organization: 'Trend Micro · GSD',
     role: 'Junior Automation Engineer',
@@ -211,11 +216,14 @@ export const PROJECTS: ProjectCaseStudy[] = [
   },
   {
     id: 'software-license-app',
+    category: 'Executive Assistance',
+    shortTitle: 'Software License Ops',
     badgeLine1: 'POWER',
     badgeLine2: 'PLATFORM',
     title: 'Software License Management App',
     image: '/assets/real-proj-4.jpg',
-    imageAlt: '3D render of a software license vault with obsidian cubes and metallic keycards',
+    heroBackdrop: '/assets/real-hero-3.jpg',
+    imageAlt: 'Operator coordinating enterprise license requests and team Slack workflows across laptop and mobile',
     year: '2025',
     organization: 'Trend Micro · GSD',
     role: 'Junior Automation Engineer',
@@ -234,11 +242,14 @@ export const PROJECTS: ProjectCaseStudy[] = [
   },
   {
     id: 'teams-identity-ai-agent',
+    category: 'AI Agent Systems',
+    shortTitle: 'Identity & AI Agent',
     badgeLine1: 'IDENTITY &',
     badgeLine2: 'AI AGENT',
     title: 'Teams Identity Verification & AI Agent',
-    image: '/assets/real-proj-5.jpg',
-    imageAlt: '3D render of an AI troubleshooting core inside a brushed titanium gyroscope',
+    image: '/assets/real-hero-4.jpg',
+    heroBackdrop: '/assets/real-hero-4.jpg',
+    imageAlt: 'Enterprise server racks and structured patch cabling powering hybrid Azure AD and AI support agents',
     year: '2025',
     organization: 'Trend Micro · GSD',
     role: 'Support Analyst & Engineer',

@@ -75,12 +75,12 @@ const PART_SPECS: Record<
   PalettePartId,
   { label: string; teeth: number; innerTeeth?: number; color: string; kind: PartKind }
 > = {
-  pinion8: { label: 'PINION', teeth: 8, color: '#FF5A1F', kind: 'pinion' },
-  spur12: { label: 'SPUR', teeth: 12, color: '#3B82F6', kind: 'spur' },
-  spur16: { label: 'DRIVE', teeth: 16, color: '#ECEEE9', kind: 'spur' },
-  bull20: { label: 'BULL', teeth: 20, color: '#ECEEE9', kind: 'bull' },
+  pinion8: { label: 'PINION', teeth: 8, color: '#FF4B1F', kind: 'pinion' },
+  spur12: { label: 'SPUR', teeth: 12, color: '#347CF0', kind: 'spur' },
+  spur16: { label: 'DRIVE', teeth: 16, color: '#E9EAE7', kind: 'spur' },
+  bull20: { label: 'BULL', teeth: 20, color: '#E9EAE7', kind: 'bull' },
   compound: { label: 'COMPOUND', teeth: 20, innerTeeth: 10, color: '#F59E0B', kind: 'compound' },
-  piston: { label: 'PISTON', teeth: 12, color: '#FF5A1F', kind: 'piston' },
+  piston: { label: 'PISTON', teeth: 12, color: '#FF4B1F', kind: 'piston' },
   dynamo: { label: 'DYNAMO', teeth: 10, color: '#38BDF8', kind: 'dynamo' },
 };
 
@@ -181,7 +181,7 @@ export function initFooterPlayground(
       teeth,
       innerTeeth,
       color,
-      hubColor: '#0B0F14',
+      hubColor: '#171A1D',
       kind,
       fixed,
       removable,
@@ -207,13 +207,13 @@ export function initFooterPlayground(
 
   function createStarterRig(): GearNode[] {
     return [
-      makeNode('motor', 'AUTOMATION', 16, '#FF5A1F', 'motor', true, false),
-      makeNode('web-dev', 'WEB DEV', 14, '#3B82F6', 'pulley', false, false),
+      makeNode('motor', 'AUTOMATION', 16, '#FF4B1F', 'motor', true, false),
+      makeNode('web-dev', 'WEB DEV', 14, '#347CF0', 'pulley', false, false),
       makeNode('compound-1', 'MULTIPLIER', 20, '#F59E0B', 'compound', false, true, 10),
-      makeNode('piston-1', 'GAS PISTON', 12, '#FF5A1F', 'piston', false, true),
+      makeNode('piston-1', 'GAS PISTON', 12, '#FF4B1F', 'piston', false, true),
       makeNode('dynamo-1', 'DYNAMO', 10, '#38BDF8', 'dynamo', false, true),
-      makeNode('ghl-crm', 'GHL CRM', 12, '#3B82F6', 'spur', false, true),
-      makeNode('ai-agents', 'AI AGENTS', 8, '#ECEEE9', 'pinion', false, true),
+      makeNode('ghl-crm', 'GHL CRM', 12, '#347CF0', 'spur', false, true),
+      makeNode('ai-agents', 'AI AGENTS', 8, '#E9EAE7', 'pinion', false, true),
     ];
   }
 
@@ -398,7 +398,7 @@ export function initFooterPlayground(
     if (gears.length >= 3 && !belts.some((b) => (b.a === 1 && b.b === 2) || (b.a === 2 && b.b === 1))) {
       belts.push({ a: 1, b: 2, phase: 0 });
     }
-    spawnParticles(anchorX, anchorY, '#FF5A1F', 16);
+    spawnParticles(anchorX, anchorY, '#FF4B1F', 16);
   }
 
   let snapPreview: { x: number; y: number; r: number } | null = null;
@@ -519,7 +519,7 @@ export function initFooterPlayground(
   function removeGearAt(idx: number): void {
     if (idx <= 0 || !gears[idx]?.removable) return;
     const removed = gears[idx];
-    spawnParticles(removed.x, removed.y, '#FF5A1F', 10);
+    spawnParticles(removed.x, removed.y, '#FF4B1F', 10);
     gears.splice(idx, 1);
     // Clean & re-index belts
     belts = belts
@@ -704,14 +704,14 @@ export function initFooterPlayground(
 
     buildLoop(6);
     c.lineWidth = 1.6;
-    c.strokeStyle = isPowered ? '#FF5A1F' : 'rgba(236, 238, 233, 0.3)';
+    c.strokeStyle = isPowered ? '#FF4B1F' : 'rgba(236, 238, 233, 0.3)';
     c.stroke();
 
     buildLoop(0.5);
     c.lineWidth = 3.8;
     c.setLineDash([6, 8]);
     c.lineDashOffset = -belt.phase;
-    c.strokeStyle = isPowered ? '#ECEEE9' : 'rgba(236, 238, 233, 0.38)';
+    c.strokeStyle = isPowered ? '#E9EAE7' : 'rgba(236, 238, 233, 0.38)';
     c.stroke();
     c.setLineDash([]);
     c.restore();
@@ -731,7 +731,7 @@ export function initFooterPlayground(
       c.roundRect(mx - tw / 2, my - 8, tw, 16, 4);
       c.fill();
       c.stroke();
-      c.fillStyle = '#ECEEE9';
+      c.fillStyle = '#E9EAE7';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillText(txt, mx, my);
@@ -766,7 +766,7 @@ export function initFooterPlayground(
 
     // Cutaway cylinder housing
     c.fillStyle = '#101620';
-    c.strokeStyle = running ? '#FF5A1F' : 'rgba(236, 238, 233, 0.3)';
+    c.strokeStyle = running ? '#FF4B1F' : 'rgba(236, 238, 233, 0.3)';
     c.lineWidth = 1.8;
     c.beginPath();
     c.roundRect(-cylW / 2, cylTop, cylW, cylH, [8, 8, 3, 3]);
@@ -793,15 +793,15 @@ export function initFooterPlayground(
     c.stroke();
 
     // Piston head + compression rings
-    c.fillStyle = '#ECEEE9';
-    c.strokeStyle = '#0B0F14';
+    c.fillStyle = '#E9EAE7';
+    c.strokeStyle = '#171A1D';
     c.lineWidth = 1.4;
     c.beginPath();
     c.roundRect(-cylW / 2 + 3, pistonY, cylW - 6, 15, 3);
     c.fill();
     c.stroke();
 
-    c.strokeStyle = '#FF5A1F';
+    c.strokeStyle = '#FF4B1F';
     c.lineWidth = 1.5;
     c.beginPath();
     c.moveTo(-cylW / 2 + 5, pistonY + 5);
@@ -812,7 +812,7 @@ export function initFooterPlayground(
     const rpm = Math.abs((g.omega * 60) / (Math.PI * 2));
     const psi = running ? Math.min(240, Math.round(rpm * 0.82)) : 0;
     c.font = '600 8.5px "JetBrains Mono", monospace';
-    c.fillStyle = running ? '#FF5A1F' : 'rgba(236, 238, 233, 0.55)';
+    c.fillStyle = running ? '#FF4B1F' : 'rgba(236, 238, 233, 0.55)';
     c.textAlign = 'center';
     c.fillText(`${psi} PSI`, 0, cylTop - 6);
     c.restore();
@@ -923,7 +923,7 @@ export function initFooterPlayground(
     if (isBeltSelected || (beltMode && isHovered)) {
       c.beginPath();
       c.arc(0, 0, g.outerR + 8, 0, Math.PI * 2);
-      c.strokeStyle = '#FF5A1F';
+      c.strokeStyle = '#FF4B1F';
       c.lineWidth = 2.2;
       c.stroke();
     }
@@ -933,10 +933,10 @@ export function initFooterPlayground(
     c.rotate(g.angle);
     traceSpurGear(c, g.teeth, g.rootR, g.outerR, g.pitchR);
     const grad = c.createRadialGradient(-g.outerR * 0.25, -g.outerR * 0.25, 3, 0, 0, g.outerR);
-    if (g.color === '#FF5A1F') {
+    if (g.color === '#FF4B1F') {
       grad.addColorStop(0, '#FF7847');
       grad.addColorStop(1, '#DF430B');
-    } else if (g.color === '#3B82F6') {
+    } else if (g.color === '#347CF0') {
       grad.addColorStop(0, '#60A5FA');
       grad.addColorStop(1, '#2563EB');
     } else if (g.color === '#F59E0B') {
@@ -952,7 +952,7 @@ export function initFooterPlayground(
     c.fillStyle = grad;
     c.fill();
     c.lineWidth = 1.8;
-    c.strokeStyle = '#0B0F14';
+    c.strokeStyle = '#171A1D';
     c.stroke();
 
     if (g.kind === 'bull') {
@@ -973,7 +973,7 @@ export function initFooterPlayground(
       c.fillStyle = '#1E293B';
       c.fill();
       c.lineWidth = 1.6;
-      c.strokeStyle = '#ECEEE9';
+      c.strokeStyle = '#E9EAE7';
       c.stroke();
     } else if (g.kind === 'pulley' || hasBelt) {
       c.beginPath();
@@ -981,7 +981,7 @@ export function initFooterPlayground(
       c.fillStyle = 'rgba(11, 15, 20, 0.24)';
       c.fill();
       c.lineWidth = 1.8;
-      c.strokeStyle = '#0B0F14';
+      c.strokeStyle = '#171A1D';
       c.stroke();
     }
 
@@ -991,12 +991,12 @@ export function initFooterPlayground(
     c.fillStyle = g.hubColor;
     c.fill();
     c.lineWidth = 1.8;
-    c.strokeStyle = g.powered ? '#FF5A1F' : 'rgba(236, 238, 233, 0.35)';
+    c.strokeStyle = g.powered ? '#FF4B1F' : 'rgba(236, 238, 233, 0.35)';
     c.stroke();
 
     c.beginPath();
     c.arc(hubR * 0.64, 0, 2.2, 0, Math.PI * 2);
-    c.fillStyle = g.powered ? '#FF5A1F' : '#8892A0';
+    c.fillStyle = g.powered ? '#FF4B1F' : '#8892A0';
     c.fill();
     c.restore();
 
@@ -1007,7 +1007,7 @@ export function initFooterPlayground(
     // Center Hub RPM Readout
     const rpm = Math.round(Math.abs((g.omega * 60) / (Math.PI * 2)));
     c.font = '600 8px "JetBrains Mono", monospace';
-    c.fillStyle = g.powered && rpm > 0 ? '#FF5A1F' : 'rgba(236, 238, 233, 0.6)';
+    c.fillStyle = g.powered && rpm > 0 ? '#FF4B1F' : 'rgba(236, 238, 233, 0.6)';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText(g.fixed ? 'DRIVE' : rpm > 0 ? `${rpm}` : `${g.teeth}T`, 0, 0.5);
@@ -1030,14 +1030,14 @@ export function initFooterPlayground(
       const drawX = Math.abs(Math.cos(labelAng)) > 0.7 ? lx + Math.sign(Math.cos(labelAng)) * (textW / 2 - 4) : lx;
 
       c.fillStyle = 'rgba(11, 15, 20, 0.92)';
-      c.strokeStyle = isHovered ? '#38BDF8' : g.powered ? '#FF5A1F' : 'rgba(236, 238, 233, 0.24)';
+      c.strokeStyle = isHovered ? '#38BDF8' : g.powered ? '#FF4B1F' : 'rgba(236, 238, 233, 0.24)';
       c.lineWidth = 1.1;
       c.beginPath();
       c.roundRect(drawX - textW / 2, ly - 8, textW, 16, 5);
       c.fill();
       c.stroke();
 
-      c.fillStyle = '#ECEEE9';
+      c.fillStyle = '#E9EAE7';
       c.fillText(pillText, drawX, ly + 0.5);
     }
 
@@ -1094,7 +1094,7 @@ export function initFooterPlayground(
         if (existingIdx !== -1) belts.splice(existingIdx, 1);
         else {
           belts.push({ a, b, phase: 0 });
-          spawnParticles(gears[b].x, gears[b].y, '#3B82F6', 12);
+          spawnParticles(gears[b].x, gears[b].y, '#347CF0', 12);
         }
         beltPendingIdx = null;
         setBeltMode(false);
@@ -1105,7 +1105,7 @@ export function initFooterPlayground(
     if (gears[hit].fixed) {
       speedFactor = -speedFactor || 1;
       if (speedSlider) speedSlider.value = String(Math.round(speedFactor * 100));
-      spawnParticles(gears[0].x, gears[0].y, '#FF5A1F', 10);
+      spawnParticles(gears[0].x, gears[0].y, '#FF4B1F', 10);
       return;
     }
 
@@ -1158,7 +1158,7 @@ export function initFooterPlayground(
           spawnParticles(
             g.x + ((other.x - g.x) * res.myR) / (res.myR + res.otherR),
             g.y + ((other.y - g.y) * res.myR) / (res.myR + res.otherR),
-            '#FF5A1F',
+            '#FF4B1F',
             7
           );
         }
@@ -1422,7 +1422,7 @@ export function initFooterPlayground(
 
       ctx.beginPath();
       ctx.arc(cx, cy, 3.6, 0, Math.PI * 2);
-      ctx.fillStyle = '#FF5A1F';
+      ctx.fillStyle = '#FF4B1F';
       ctx.fill();
 
       const ratioTxt = `${m.fromTeeth}:${m.toTeeth}`;
@@ -1432,7 +1432,7 @@ export function initFooterPlayground(
       ctx.beginPath();
       ctx.roundRect(cx - rw / 2, cy - 16, rw, 13, 3.5);
       ctx.fill();
-      ctx.fillStyle = '#FF5A1F';
+      ctx.fillStyle = '#FF4B1F';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(ratioTxt, cx, cy - 9.5);

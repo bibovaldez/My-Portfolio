@@ -1,95 +1,105 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-interface CornerView {
+interface ViewportSlot {
+  id: string;
   el: HTMLElement;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  rootGroup: THREE.Group;
+  isCorner: boolean;
+  loaded: boolean;
+  fadeIn: number;
   hovered: boolean;
   pressed: boolean;
   hoverAmt: number;
   pressAmt: number;
   localMouseX: number;
   localMouseY: number;
-  update: (t: number, dt: number, view: CornerView) => void;
-}
-
-function createStudioEnv(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x0b0f14);
-
-  const cards: Array<[number, number, number, [number, number, number]]> = [
-    [12, 6, 0xffffff, [0, 8, 6]],
-    [9, 7, 0xff6b35, [8, 2, -3]],
-    [9, 7, 0x3b82f6, [-8, -2, 4]],
-    [10, 5, 0xd8e3f2, [0, -7, 5]],
-  ];
-
-  const disposables: Array<{ dispose: () => void }> = [];
-  for (const [w, h, color, pos] of cards) {
-    const g = new THREE.PlaneGeometry(w, h);
-    const m = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(g, m);
-    mesh.position.set(pos[0], pos[1], pos[2]);
-    mesh.lookAt(0, 0, 0);
-    envScene.add(mesh);
-    disposables.push(g, m);
-  }
-
-  const rt = pmrem.fromScene(envScene, 0.04);
-  disposables.forEach((d) => d.dispose());
-  pmrem.dispose();
-  return rt;
-}
-
-function createChamferedSquareShape(size: number, bevel: number): THREE.Shape {
-  const h = size / 2;
-  const b = Math.min(bevel, h * 0.45);
-  const s = new THREE.Shape();
-  s.moveTo(-h + b, -h);
-  s.lineTo(h - b, -h);
-  s.lineTo(h, -h + b);
-  s.lineTo(h, h - b);
-  s.lineTo(h - b, h);
-  s.lineTo(-h + b, h);
-  s.lineTo(-h, h - b);
-  s.lineTo(-h, -h + b);
-  s.closePath();
-  return s;
-}
-
-function createLightningBoltShape(): THREE.Shape {
-  const s = new THREE.Shape();
-  s.moveTo(0.12, 0.95);
-  s.lineTo(-0.56, 0.05);
-  s.lineTo(-0.08, 0.05);
-  s.lineTo(-0.24, -0.95);
-  s.lineTo(0.56, 0.02);
-  s.lineTo(0.08, 0.02);
-  s.closePath();
-  return s;
+  update: (t: number, dt: number, slot: ViewportSlot) => void;
 }
 
 /**
- * Renders 4 distinct, tactile 3D objects inside the 4 corner Hero slots using
- * ONE shared scissored WebGLRenderer (zero multi-context overhead):
- *  - TL (#sticker-tl): 3D Titanium Torus-Knot / Orbital AI Core
- *  - TR (#sticker-tr): 3D Steel-Blue Geodesic Globe + Tilted Equatorial Ring ("PH · GLOBAL REMOTE")
- *  - BL (#sticker-bl): 3D Tactile Mechanical Keyboard Switch / Keycap ("SELECTED WORK ↓")
- *  - BR (#sticker-br): 3D Anodized Forged-Orange Power Bolt & Hex Reactor ("HIRE ME")
+ * Normalizes any loaded GLB scene so its largest bounding dimension equals `targetSize`
+ * and its geometric center sits cleanly at `(0, 0, 0)`.
+ */
+function normalizeModelScale(model: THREE.Object3D, targetSize: number): THREE.Group {
+  const wrapper = new THREE.Group();
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+
+  const maxDim = Math.max(size.x, size.y, size.z, 1e-4);
+  const scale = targetSize / maxDim;
+
+  model.scale.multiplyScalar(scale);
+  model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+  wrapper.add(model);
+  return wrapper;
+}
+
+function configureStudioLighting(
+  scene: THREE.Scene,
+  envTexture: THREE.Texture,
+  mode: 'centerpiece' | 'product'
+): void {
+  scene.environment = envTexture;
+
+  if (mode === 'centerpiece') {
+    // Low-key dark horological studio lighting so foreground JOHN REY typography stays dominant
+    scene.add(new THREE.AmbientLight(0xd8dde4, 0.32));
+    const key = new THREE.DirectionalLight(0xf3f5f8, 1.35);
+    key.position.set(3.5, 5.0, 4.5);
+    scene.add(key);
+
+    const coolRim = new THREE.DirectionalLight(0x347cf0, 0.72);
+    coolRim.position.set(-4.5, 2.5, 2.5);
+    scene.add(coolRim);
+
+    const warmEdge = new THREE.DirectionalLight(0xff4b1f, 0.52);
+    warmEdge.position.set(4.0, -3.5, 2.0);
+    scene.add(warmEdge);
+  } else {
+    // Crisp high-end industrial product photography three-point rig
+    scene.add(new THREE.HemisphereLight(0xf2f4f7, 0x171a1d, 0.78));
+    const key = new THREE.DirectionalLight(0xfffaf5, 2.35);
+    key.position.set(4.2, 6.2, 6.5);
+    scene.add(key);
+
+    const steelRim = new THREE.DirectionalLight(0xdbe6f6, 1.45);
+    steelRim.position.set(-5.0, 3.2, -3.5);
+    scene.add(steelRim);
+
+    const signalAccent = new THREE.DirectionalLight(0xff4b1f, 0.85);
+    signalAccent.position.set(4.5, -4.0, 2.5);
+    scene.add(signalAccent);
+  }
+}
+
+/**
+ * Renders 5 authentic, real-world manufactured 3D engineering product GLB models
+ * across ONE shared scissored WebGLRenderer (zero multi-context overhead):
+ *  - Centerpiece (#hero-watch-3d): Swiss Skeleton Mechanical Watch Calibre Movement (watch-movement.glb)
+ *  - Upper-Left  (#sticker-tl-3d): 150mm Stainless Digital Vernier Caliper (digital-caliper.glb)
+ *  - Upper-Right (#sticker-tr-3d): Official Universal Robots UR5e 6-DOF Cobot Arm (ur5e-cobot.glb)
+ *  - Lower-Left  (#sticker-bl-3d): 1U 24-Port Managed Enterprise Network Switch (enterprise-switch.glb)
+ *  - Lower-Right (#sticker-br-3d): Poly Haven CC0 Photogrammetry Industrial PCB Board (industrial-pcb.glb)
  */
 export function initHeroCorner3D(
   canvas: HTMLCanvasElement,
   heroFrameEl: HTMLElement
 ): () => void {
+  const watchEl = document.getElementById('hero-watch-3d');
   const tlEl = document.getElementById('sticker-tl-3d');
   const trEl = document.getElementById('sticker-tr-3d');
   const blEl = document.getElementById('sticker-bl-3d');
   const brEl = document.getElementById('sticker-br-3d');
 
-  if (!tlEl || !trEl || !blEl || !brEl) {
+  if (!watchEl && !tlEl && !trEl && !blEl && !brEl) {
     return () => {};
   }
 
@@ -105,263 +115,159 @@ export function initHeroCorner3D(
     return () => {};
   }
 
+  const isCompactMobile = () => window.innerWidth <= 768;
+
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompactMobile() ? 1.35 : 1.85));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  renderer.toneMappingExposure = 1.08;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setScissorTest(true);
 
-  const envRT = createStudioEnv(renderer);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const roomEnv = new RoomEnvironment();
+  const envRT = pmrem.fromScene(roomEnv, 0.04);
+  roomEnv.dispose();
+  pmrem.dispose();
 
-  const geos: THREE.BufferGeometry[] = [];
-  const mats: THREE.Material[] = [];
-  const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
-    geos.push(g);
-    return g;
+  const loader = new GLTFLoader();
+  const loadedDisposables: Array<{ dispose: () => void }> = [];
+  let disposed = false;
+
+  const trackLoadedScene = (root: THREE.Object3D, envIntensity: number) => {
+    root.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (mesh.isMesh) {
+        if (mesh.geometry) loadedDisposables.push(mesh.geometry);
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        mats.forEach((m) => {
+          if (!m) return;
+          loadedDisposables.push(m);
+          const std = m as THREE.MeshStandardMaterial;
+          if ('envMapIntensity' in std) {
+            std.envMapIntensity = envIntensity;
+          }
+          if (std.map) loadedDisposables.push(std.map);
+          if (std.normalMap) loadedDisposables.push(std.normalMap);
+          if (std.roughnessMap) loadedDisposables.push(std.roughnessMap);
+          if (std.metalnessMap) loadedDisposables.push(std.metalnessMap);
+        });
+      }
+    });
   };
-  const trackMat = <T extends THREE.Material>(m: T): T => {
-    mats.push(m);
-    return m;
+
+  // Global smoothed cursor parallax across the Hero frame
+  let globalMouseX = 0;
+  let globalMouseY = 0;
+  let smoothGlobalX = 0;
+  let smoothGlobalY = 0;
+
+  const onHeroMove = (e: PointerEvent) => {
+    const r = heroFrameEl.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    globalMouseX = ((e.clientX - r.left) / r.width) * 2 - 1;
+    globalMouseY = -(((e.clientY - r.top) / r.height) * 2 - 1);
   };
+  const onHeroLeave = () => {
+    globalMouseX = 0;
+    globalMouseY = 0;
+  };
+  heroFrameEl.addEventListener('pointermove', onHeroMove, { passive: true });
+  heroFrameEl.addEventListener('pointerleave', onHeroLeave, { passive: true });
 
-  const titaniumMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xe6eaf0,
-      metalness: 0.9,
-      roughness: 0.2,
-      envMapIntensity: 1.45,
-    })
-  );
+  const slots: ViewportSlot[] = [];
 
-  const carbonMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x151b24,
-      metalness: 0.82,
-      roughness: 0.34,
-      envMapIntensity: 1.15,
-    })
-  );
+  // =========================================================================
+  // OBJECT 1 — BACKGROUND CENTERPIECE: LUXURY MECHANICAL WATCH MOVEMENT
+  // =========================================================================
+  let barrelNode: THREE.Object3D | null = null;
+  let centerNode: THREE.Object3D | null = null;
+  let thirdNode: THREE.Object3D | null = null;
+  let fourthNode: THREE.Object3D | null = null;
+  let balanceNode: THREE.Object3D | null = null;
 
-  const orangeMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xff5a1f,
-      metalness: 0.68,
-      roughness: 0.24,
-      emissive: new THREE.Color(0xff3d00),
-      emissiveIntensity: 0.14,
-      envMapIntensity: 1.35,
-    })
-  );
+  if (watchEl) {
+    const sceneWatch = new THREE.Scene();
+    configureStudioLighting(sceneWatch, envRT.texture, 'centerpiece');
+    const camWatch = new THREE.PerspectiveCamera(32, 1, 0.1, 40);
+    camWatch.position.set(0, 0, 4.15);
 
-  const blueMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x3b82f6,
-      metalness: 0.78,
-      roughness: 0.22,
-      emissive: new THREE.Color(0x1d4ed8),
-      emissiveIntensity: 0.14,
-      envMapIntensity: 1.35,
-    })
-  );
+    const rootWatch = new THREE.Group();
+    sceneWatch.add(rootWatch);
 
-  const blueWireMat = trackMat(
-    new THREE.MeshBasicMaterial({
-      color: 0x60a5fa,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.75,
-    })
-  );
+    const watchSlot: ViewportSlot = {
+      id: 'watch',
+      el: watchEl,
+      scene: sceneWatch,
+      camera: camWatch,
+      rootGroup: rootWatch,
+      isCorner: false,
+      loaded: false,
+      fadeIn: 0,
+      hovered: false,
+      pressed: false,
+      hoverAmt: 0,
+      pressAmt: 0,
+      localMouseX: 0,
+      localMouseY: 0,
+      update: (t, _dt, slot) => {
+        // Align subtly with the diagonal oversized watch case & respond to gentle cursor parallax
+        rootWatch.rotation.z = -0.72;
+        rootWatch.rotation.x = -0.16 - smoothGlobalY * 0.08;
+        rootWatch.rotation.y = 0.14 + smoothGlobalX * 0.10;
+        rootWatch.scale.setScalar(0.94 + slot.fadeIn * 0.06);
 
-  function addStudioLights(s: THREE.Scene): void {
-    s.environment = envRT.texture;
-    s.add(new THREE.HemisphereLight(0xf1f5ff, 0x0b0f14, 0.95));
-    const key = new THREE.DirectionalLight(0xfff8f0, 2.6);
-    key.position.set(4, 6, 7);
-    s.add(key);
-    const rim = new THREE.DirectionalLight(0xff5a1f, 2.2);
-    rim.position.set(5, -4, -4);
-    s.add(rim);
-    const fill = new THREE.DirectionalLight(0x3b82f6, 1.6);
-    fill.position.set(-5, 2, 4);
-    s.add(fill);
+        // True horological gear-train kinematics + 4 Hz (28,800 vph) oscillating balance wheel
+        if (barrelNode) barrelNode.rotation.z = -t * 0.12;
+        if (centerNode) centerNode.rotation.z = t * 0.22;
+        if (thirdNode) thirdNode.rotation.z = -t * 0.42;
+        if (fourthNode) fourthNode.rotation.z = t * 0.78;
+        if (balanceNode) balanceNode.rotation.z = Math.sin(t * Math.PI * 4.0) * 0.68;
+      },
+    };
+    slots.push(watchSlot);
+
+    loader.load('/models/watch-movement.glb', (gltf) => {
+      if (disposed) return;
+      trackLoadedScene(gltf.scene, 0.85);
+      barrelNode = gltf.scene.getObjectByName('BarrelWheel') ?? null;
+      centerNode = gltf.scene.getObjectByName('CenterWheel') ?? null;
+      thirdNode = gltf.scene.getObjectByName('ThirdWheel') ?? null;
+      fourthNode = gltf.scene.getObjectByName('FourthWheel') ?? null;
+      balanceNode = gltf.scene.getObjectByName('BalanceWheel') ?? null;
+
+      const fitted = normalizeModelScale(gltf.scene, 2.15);
+      rootWatch.add(fitted);
+      watchSlot.loaded = true;
+    });
   }
 
   // =========================================================================
-  // 1. TOP-LEFT: 3D Brushed-Titanium Torus-Knot & Orange Gyro Core
+  // 4 CORNER REAL-WORLD ENGINEERING PRODUCTS (LOADED ON DESKTOP / TABLET > 768px)
   // =========================================================================
-  const sceneTL = new THREE.Scene();
-  addStudioLights(sceneTL);
-  const camTL = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
-  camTL.position.set(0, 0, 4.4);
+  let cornersLoadedStarted = false;
 
-  const tlGroup = new THREE.Group();
-  const knotMesh = new THREE.Mesh(
-    trackGeo(new THREE.TorusKnotGeometry(0.66, 0.19, 96, 20, 2, 3)),
-    titaniumMat
-  );
-  const tlInnerSphere = new THREE.Mesh(
-    trackGeo(new THREE.OctahedronGeometry(0.38, 0)),
-    orangeMat
-  );
-  const tlRing = new THREE.Mesh(
-    trackGeo(new THREE.TorusGeometry(1.16, 0.045, 16, 64)),
-    orangeMat
-  );
-  tlGroup.add(knotMesh, tlInnerSphere, tlRing);
-  sceneTL.add(tlGroup);
+  // Object 5 (Upper-Left): 150mm Stainless Digital Vernier Caliper
+  let caliperSliderNode: THREE.Object3D | null = null;
+  let caliperBaseX = -0.26;
 
-  // =========================================================================
-  // 2. TOP-RIGHT: 3D Geodesic Global Remote Sphere + Orbital Ping Satellite
-  // =========================================================================
-  const sceneTR = new THREE.Scene();
-  addStudioLights(sceneTR);
-  const camTR = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
-  camTR.position.set(0, 0, 4.4);
+  if (tlEl) {
+    const s = new THREE.Scene();
+    configureStudioLighting(s, envRT.texture, 'product');
+    const c = new THREE.PerspectiveCamera(33, 1, 0.1, 40);
+    c.position.set(0, 0, 4.2);
+    const g = new THREE.Group();
+    s.add(g);
 
-  const trGroup = new THREE.Group();
-  const globeCore = new THREE.Mesh(
-    trackGeo(new THREE.IcosahedronGeometry(0.82, 1)),
-    carbonMat
-  );
-  const globeWire = new THREE.Mesh(
-    trackGeo(new THREE.IcosahedronGeometry(0.85, 1)),
-    blueWireMat
-  );
-  const equatorRing = new THREE.Mesh(
-    trackGeo(new THREE.TorusGeometry(1.18, 0.045, 16, 64)),
-    blueMat
-  );
-  equatorRing.rotation.x = Math.PI * 0.36;
-  equatorRing.rotation.y = -0.25;
-
-  const pingDot = new THREE.Mesh(
-    trackGeo(new THREE.SphereGeometry(0.13, 16, 16)),
-    orangeMat
-  );
-  trGroup.add(globeCore, globeWire, equatorRing, pingDot);
-  sceneTR.add(trGroup);
-
-  // =========================================================================
-  // 3. BOTTOM-LEFT ("SELECTED WORK ↓"): 3D Mechanical Keyboard Keycap Switch
-  // =========================================================================
-  const sceneBL = new THREE.Scene();
-  addStudioLights(sceneBL);
-  const camBL = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
-  camBL.position.set(0, 0, 4.5);
-
-  const blGroup = new THREE.Group();
-  // Dark carbon mechanical switch base housing
-  const switchBaseGeo = trackGeo(
-    new THREE.ExtrudeGeometry(createChamferedSquareShape(1.9, 0.28), {
-      depth: 0.36,
-      bevelEnabled: true,
-      bevelThickness: 0.06,
-      bevelSize: 0.06,
-      bevelSegments: 3,
-    })
-  );
-  switchBaseGeo.center();
-  const switchBase = new THREE.Mesh(switchBaseGeo, carbonMat);
-  switchBase.position.z = -0.32;
-
-  // Glowing forged-orange MX switch stem
-  const switchStem = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(0.95, 0.95, 0.32)),
-    orangeMat
-  );
-  switchStem.position.z = -0.06;
-
-  // Brushed-titanium sculpted 3D keycap top (physically depresses on hover/click!)
-  const keycapGroup = new THREE.Group();
-  const keycapGeo = trackGeo(
-    new THREE.ExtrudeGeometry(createChamferedSquareShape(1.56, 0.24), {
-      depth: 0.42,
-      bevelEnabled: true,
-      bevelThickness: 0.09,
-      bevelSize: 0.08,
-      bevelSegments: 4,
-    })
-  );
-  keycapGeo.center();
-  const keycapTop = new THREE.Mesh(keycapGeo, titaniumMat);
-  keycapTop.position.z = 0.22;
-
-  // Orange inlaid down-arrow chevron on the 3D keycap face
-  const arrowStem = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(0.14, 0.56, 0.08)),
-    orangeMat
-  );
-  arrowStem.position.set(0, 0.06, 0.48);
-  const arrowHeadL = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(0.14, 0.36, 0.08)),
-    orangeMat
-  );
-  arrowHeadL.position.set(-0.11, -0.15, 0.48);
-  arrowHeadL.rotation.z = -Math.PI / 4;
-  const arrowHeadR = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(0.14, 0.36, 0.08)),
-    orangeMat
-  );
-  arrowHeadR.position.set(0.11, -0.15, 0.48);
-  arrowHeadR.rotation.z = Math.PI / 4;
-
-  keycapGroup.add(keycapTop, arrowStem, arrowHeadL, arrowHeadR);
-  blGroup.add(switchBase, switchStem, keycapGroup);
-  blGroup.rotation.set(-0.34, 0.32, -0.08);
-  sceneBL.add(blGroup);
-
-  // =========================================================================
-  // 4. BOTTOM-RIGHT ("HIRE ME"): 3D Forged-Orange Power Bolt & Hex Reactor
-  // =========================================================================
-  const sceneBR = new THREE.Scene();
-  addStudioLights(sceneBR);
-  const camBR = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
-  camBR.position.set(0, 0, 4.5);
-
-  const brGroup = new THREE.Group();
-  // Machined 6-sided titanium hex bezel
-  const hexBezel = new THREE.Mesh(
-    trackGeo(new THREE.TorusGeometry(1.12, 0.11, 16, 6)),
-    titaniumMat
-  );
-  hexBezel.rotation.z = Math.PI / 6;
-
-  const darkBacking = new THREE.Mesh(
-    trackGeo(new THREE.CylinderGeometry(1.02, 1.02, 0.22, 6)),
-    carbonMat
-  );
-  darkBacking.rotation.x = Math.PI / 2;
-  darkBacking.rotation.y = Math.PI / 6;
-  darkBacking.position.z = -0.14;
-
-  // Extruded 3D Forged-Orange Lightning / Launch Bolt
-  const boltGeo = trackGeo(
-    new THREE.ExtrudeGeometry(createLightningBoltShape(), {
-      depth: 0.34,
-      bevelEnabled: true,
-      bevelThickness: 0.06,
-      bevelSize: 0.05,
-      bevelSegments: 3,
-    })
-  );
-  boltGeo.center();
-  const boltMesh = new THREE.Mesh(boltGeo, orangeMat);
-  boltMesh.position.z = 0.1;
-
-  brGroup.add(darkBacking, hexBezel, boltMesh);
-  brGroup.rotation.set(-0.18, -0.28, 0);
-  sceneBR.add(brGroup);
-
-  // =========================================================================
-  // INTERACTIVE VIEW REGISTRY
-  // =========================================================================
-  const views: CornerView[] = [
-    {
+    slots.push({
+      id: 'caliper',
       el: tlEl,
-      scene: sceneTL,
-      camera: camTL,
+      scene: s,
+      camera: c,
+      rootGroup: g,
+      isCorner: true,
+      loaded: false,
+      fadeIn: 0,
       hovered: false,
       pressed: false,
       hoverAmt: 0,
@@ -369,18 +275,46 @@ export function initHeroCorner3D(
       localMouseX: 0,
       localMouseY: 0,
       update: (t, _dt, v) => {
-        knotMesh.rotation.x = t * 0.55 + v.localMouseY * 0.4;
-        knotMesh.rotation.y = t * 0.75 + v.localMouseX * 0.4;
-        tlInnerSphere.rotation.y = -t * 1.1;
-        tlRing.rotation.x = Math.PI * 0.25 + Math.sin(t * 0.8) * 0.2;
-        tlRing.rotation.y = t * 0.4;
-        tlGroup.scale.setScalar(1 + v.hoverAmt * 0.08);
+        g.rotation.z = -0.32;
+        g.rotation.x = 0.16 - v.localMouseY * 0.24 - smoothGlobalY * 0.05;
+        g.rotation.y = 0.26 + Math.sin(t * 0.42) * 0.08 + v.localMouseX * 0.28 + smoothGlobalX * 0.06;
+        g.scale.setScalar((0.92 + v.fadeIn * 0.08) * (1 + v.hoverAmt * 0.05));
+        if (caliperSliderNode) {
+          // Subtle precision jaw measurement sweep (widens slightly on hover)
+          caliperSliderNode.position.x =
+            caliperBaseX + Math.sin(t * 0.85) * 0.045 + v.hoverAmt * 0.08;
+        }
       },
-    },
-    {
+    });
+  }
+
+  // Object 2 (Upper-Right): Official Universal Robots UR5e 6-DOF Industrial Cobot Arm
+  let urJoint1: THREE.Object3D | null = null;
+  let urJoint2: THREE.Object3D | null = null;
+  let urJoint3: THREE.Object3D | null = null;
+  let urJoint5: THREE.Object3D | null = null;
+  let urJ1Base = 0;
+  let urJ2Base = 0;
+  let urJ3Base = 0;
+  let urJ5Base = 0;
+
+  if (trEl) {
+    const s = new THREE.Scene();
+    configureStudioLighting(s, envRT.texture, 'product');
+    const c = new THREE.PerspectiveCamera(33, 1, 0.1, 40);
+    c.position.set(0, 0.05, 4.25);
+    const g = new THREE.Group();
+    s.add(g);
+
+    slots.push({
+      id: 'ur5e',
       el: trEl,
-      scene: sceneTR,
-      camera: camTR,
+      scene: s,
+      camera: c,
+      rootGroup: g,
+      isCorner: true,
+      loaded: false,
+      fadeIn: 0,
       hovered: false,
       pressed: false,
       hoverAmt: 0,
@@ -388,23 +322,36 @@ export function initHeroCorner3D(
       localMouseX: 0,
       localMouseY: 0,
       update: (t, _dt, v) => {
-        globeCore.rotation.y = t * 0.38;
-        globeWire.rotation.y = t * 0.38;
-        const orbitA = t * 1.4;
-        pingDot.position.set(
-          Math.cos(orbitA) * 1.18,
-          Math.sin(orbitA) * 0.52,
-          Math.sin(orbitA) * 0.95
-        );
-        trGroup.rotation.y = v.localMouseX * 0.45;
-        trGroup.rotation.x = -v.localMouseY * 0.35;
-        trGroup.scale.setScalar(1 + v.hoverAmt * 0.08);
+        g.rotation.x = 0.12 - v.localMouseY * 0.22 - smoothGlobalY * 0.05;
+        g.rotation.y = -0.55 + Math.sin(t * 0.35) * 0.12 + v.localMouseX * 0.32 + smoothGlobalX * 0.06;
+        g.scale.setScalar((0.92 + v.fadeIn * 0.08) * (1 + v.hoverAmt * 0.05));
+        // Controlled collaborative-robot joint articulation
+        if (urJoint1) urJoint1.rotation.z = urJ1Base + Math.sin(t * 0.55) * 0.16;
+        if (urJoint2) urJoint2.rotation.z = urJ2Base + Math.cos(t * 0.48) * 0.07;
+        if (urJoint3) urJoint3.rotation.z = urJ3Base - Math.cos(t * 0.48) * 0.09;
+        if (urJoint5) urJoint5.rotation.z = urJ5Base + Math.sin(t * 0.8) * 0.14;
       },
-    },
-    {
+    });
+  }
+
+  // Object 3 (Lower-Left): 1U 24-Port Managed Enterprise Network Switch
+  if (blEl) {
+    const s = new THREE.Scene();
+    configureStudioLighting(s, envRT.texture, 'product');
+    const c = new THREE.PerspectiveCamera(33, 1, 0.1, 40);
+    c.position.set(0, 0, 4.2);
+    const g = new THREE.Group();
+    s.add(g);
+
+    slots.push({
+      id: 'switch',
       el: blEl,
-      scene: sceneBL,
-      camera: camBL,
+      scene: s,
+      camera: c,
+      rootGroup: g,
+      isCorner: true,
+      loaded: false,
+      fadeIn: 0,
       hovered: false,
       pressed: false,
       hoverAmt: 0,
@@ -412,18 +359,33 @@ export function initHeroCorner3D(
       localMouseX: 0,
       localMouseY: 0,
       update: (t, _dt, v) => {
-        // Tactile 3D mechanical keycap depression on hover & active click!
-        const depress = v.hoverAmt * 0.12 + v.pressAmt * 0.22;
-        keycapGroup.position.z = -depress;
-        blGroup.rotation.x = -0.34 + Math.sin(t * 1.3) * 0.05 - v.localMouseY * 0.32 + v.hoverAmt * 0.12;
-        blGroup.rotation.y = 0.32 + Math.cos(t * 1.1) * 0.06 + v.localMouseX * 0.36;
-        blGroup.scale.setScalar(1 + v.hoverAmt * 0.07);
+        // 3/4 rackmount product angle revealing the 24 RJ45 ports, SFP+ cages & rack ears
+        g.rotation.x = 0.32 - v.localMouseY * 0.22 + v.hoverAmt * 0.05 - v.pressAmt * 0.04;
+        g.rotation.y = 0.34 + Math.sin(t * 0.38) * 0.08 + v.localMouseX * 0.28 + smoothGlobalX * 0.05;
+        g.rotation.z = -0.06;
+        g.scale.setScalar((0.92 + v.fadeIn * 0.08) * (1 + v.hoverAmt * 0.05 - v.pressAmt * 0.03));
       },
-    },
-    {
+    });
+  }
+
+  // Object 4 (Lower-Right): Poly Haven CC0 Photogrammetry Industrial PCB Control Board
+  if (brEl) {
+    const s = new THREE.Scene();
+    configureStudioLighting(s, envRT.texture, 'product');
+    const c = new THREE.PerspectiveCamera(33, 1, 0.1, 40);
+    c.position.set(0, 0, 4.15);
+    const g = new THREE.Group();
+    s.add(g);
+
+    slots.push({
+      id: 'pcb',
       el: brEl,
-      scene: sceneBR,
-      camera: camBR,
+      scene: s,
+      camera: c,
+      rootGroup: g,
+      isCorner: true,
+      loaded: false,
+      fadeIn: 0,
       hovered: false,
       pressed: false,
       hoverAmt: 0,
@@ -431,62 +393,128 @@ export function initHeroCorner3D(
       localMouseX: 0,
       localMouseY: 0,
       update: (t, _dt, v) => {
-        boltMesh.rotation.y = Math.sin(t * 1.8) * 0.22 + v.hoverAmt * 0.35;
-        boltMesh.position.z = 0.1 + v.hoverAmt * 0.16 - v.pressAmt * 0.12;
-        hexBezel.rotation.z = Math.PI / 6 + t * (0.25 + v.hoverAmt * 0.9);
-        brGroup.rotation.x = -0.18 - v.localMouseY * 0.36;
-        brGroup.rotation.y = -0.28 + v.localMouseX * 0.42;
-        brGroup.scale.setScalar(1 + v.hoverAmt * 0.09 - v.pressAmt * 0.04);
+        // Angled PCB product presentation showing real traces, ICs, capacitors & solder points
+        g.rotation.x = 0.88 - v.localMouseY * 0.24 + v.hoverAmt * 0.06;
+        g.rotation.y = -0.34 + Math.sin(t * 0.40) * 0.11 + v.localMouseX * 0.28 + smoothGlobalX * 0.05;
+        g.rotation.z = 0.14;
+        g.scale.setScalar((0.92 + v.fadeIn * 0.08) * (1 + v.hoverAmt * 0.06 - v.pressAmt * 0.03));
       },
+    });
+  }
+
+  function loadCornerModelsIfNeeded(): void {
+    if (cornersLoadedStarted || isCompactMobile()) return;
+    cornersLoadedStarted = true;
+
+    const caliperSlot = slots.find((s) => s.id === 'caliper');
+    if (caliperSlot) {
+      loader.load('/models/digital-caliper.glb', (gltf) => {
+        if (disposed) return;
+        trackLoadedScene(gltf.scene, 1.25);
+        caliperSliderNode = gltf.scene.getObjectByName('CaliperSlider') ?? null;
+        if (caliperSliderNode) caliperBaseX = caliperSliderNode.position.x;
+        caliperSlot.rootGroup.add(normalizeModelScale(gltf.scene, 2.22));
+        caliperSlot.loaded = true;
+      });
+    }
+
+    const urSlot = slots.find((s) => s.id === 'ur5e');
+    if (urSlot) {
+      loader.load('/models/ur5e-cobot.glb', (gltf) => {
+        if (disposed) return;
+        trackLoadedScene(gltf.scene, 1.25);
+        urJoint1 = gltf.scene.getObjectByName('Joint1_Shoulder') ?? null;
+        urJoint2 = gltf.scene.getObjectByName('Joint2_UpperArm') ?? null;
+        urJoint3 = gltf.scene.getObjectByName('Joint3_Forearm') ?? null;
+        urJoint5 = gltf.scene.getObjectByName('Joint5_Wrist2') ?? null;
+        if (urJoint1) urJ1Base = urJoint1.rotation.z;
+        if (urJoint2) urJ2Base = urJoint2.rotation.z;
+        if (urJoint3) urJ3Base = urJoint3.rotation.z;
+        if (urJoint5) urJ5Base = urJoint5.rotation.z;
+        urSlot.rootGroup.add(normalizeModelScale(gltf.scene, 2.25));
+        urSlot.loaded = true;
+      });
+    }
+
+    const switchSlot = slots.find((s) => s.id === 'switch');
+    if (switchSlot) {
+      loader.load('/models/enterprise-switch.glb', (gltf) => {
+        if (disposed) return;
+        trackLoadedScene(gltf.scene, 1.3);
+        switchSlot.rootGroup.add(normalizeModelScale(gltf.scene, 2.28));
+        switchSlot.loaded = true;
+      });
+    }
+
+    const pcbSlot = slots.find((s) => s.id === 'pcb');
+    if (pcbSlot) {
+      loader.load('/models/industrial-pcb.glb', (gltf) => {
+        if (disposed) return;
+        trackLoadedScene(gltf.scene, 1.2);
+        pcbSlot.rootGroup.add(normalizeModelScale(gltf.scene, 2.12));
+        pcbSlot.loaded = true;
+      });
+    }
+  }
+
+  loadCornerModelsIfNeeded();
+
+  // Pointer hover / press listeners on the 4 corner slots
+  const cleanups: Array<() => void> = [
+    () => {
+      heroFrameEl.removeEventListener('pointermove', onHeroMove);
+      heroFrameEl.removeEventListener('pointerleave', onHeroLeave);
     },
   ];
 
-  // Attach interactive pointer listeners to each corner badge wrapper
-  const cleanups: Array<() => void> = [];
-  views.forEach((v) => {
-    const parentTrigger = v.el.closest<HTMLElement>('.hero-sticker') ?? v.el;
+  slots
+    .filter((s) => s.isCorner)
+    .forEach((v) => {
+      const parentTrigger = v.el.closest<HTMLElement>('.hero-sticker') ?? v.el;
 
-    const onEnter = () => {
-      v.hovered = true;
-    };
-    const onLeave = () => {
-      v.hovered = false;
-      v.pressed = false;
-      v.localMouseX = 0;
-      v.localMouseY = 0;
-    };
-    const onMove = (e: PointerEvent) => {
-      const r = parentTrigger.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) return;
-      v.localMouseX = ((e.clientX - r.left) / r.width) * 2 - 1;
-      v.localMouseY = -(((e.clientY - r.top) / r.height) * 2 - 1);
-    };
-    const onDown = () => {
-      v.pressed = true;
-    };
-    const onUp = () => {
-      v.pressed = false;
-    };
+      const onEnter = () => {
+        v.hovered = true;
+      };
+      const onLeave = () => {
+        v.hovered = false;
+        v.pressed = false;
+        v.localMouseX = 0;
+        v.localMouseY = 0;
+      };
+      const onMove = (e: PointerEvent) => {
+        const r = parentTrigger.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        v.localMouseX = ((e.clientX - r.left) / r.width) * 2 - 1;
+        v.localMouseY = -(((e.clientY - r.top) / r.height) * 2 - 1);
+      };
+      const onDown = () => {
+        v.pressed = true;
+      };
+      const onUp = () => {
+        v.pressed = false;
+      };
 
-    parentTrigger.addEventListener('pointerenter', onEnter);
-    parentTrigger.addEventListener('pointerleave', onLeave);
-    parentTrigger.addEventListener('pointermove', onMove, { passive: true });
-    parentTrigger.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointerup', onUp, { passive: true });
+      parentTrigger.addEventListener('pointerenter', onEnter);
+      parentTrigger.addEventListener('pointerleave', onLeave);
+      parentTrigger.addEventListener('pointermove', onMove, { passive: true });
+      parentTrigger.addEventListener('pointerdown', onDown);
+      window.addEventListener('pointerup', onUp, { passive: true });
 
-    cleanups.push(() => {
-      parentTrigger.removeEventListener('pointerenter', onEnter);
-      parentTrigger.removeEventListener('pointerleave', onLeave);
-      parentTrigger.removeEventListener('pointermove', onMove);
-      parentTrigger.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointerup', onUp);
+      cleanups.push(() => {
+        parentTrigger.removeEventListener('pointerenter', onEnter);
+        parentTrigger.removeEventListener('pointerleave', onLeave);
+        parentTrigger.removeEventListener('pointermove', onMove);
+        parentTrigger.removeEventListener('pointerdown', onDown);
+        window.removeEventListener('pointerup', onUp);
+      });
     });
-  });
 
   const resize = () => {
     const w = Math.max(1, heroFrameEl.clientWidth);
     const h = Math.max(1, heroFrameEl.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompactMobile() ? 1.35 : 1.85));
     renderer.setSize(w, h, false);
+    loadCornerModelsIfNeeded();
   };
 
   const ro = new ResizeObserver(resize);
@@ -502,7 +530,6 @@ export function initHeroCorner3D(
   );
   io.observe(heroFrameEl);
 
-  let disposed = false;
   let rafId = 0;
   let elapsed = 0;
   let lastTime = performance.now();
@@ -522,17 +549,24 @@ export function initHeroCorner3D(
       elapsed += dt;
     }
 
+    smoothGlobalX += (globalMouseX - smoothGlobalX) * 0.06;
+    smoothGlobalY += (globalMouseY - smoothGlobalY) * 0.06;
+
     const canvasRect = canvas.getBoundingClientRect();
     if (canvasRect.width <= 0 || canvasRect.height <= 0) return;
 
     renderer.setScissor(0, 0, canvasRect.width, canvasRect.height);
     renderer.clear();
 
-    for (const v of views) {
-      const targetH = v.hovered ? 1 : 0;
-      const targetP = v.pressed ? 1 : 0;
-      v.hoverAmt += (targetH - v.hoverAmt) * 0.16;
-      v.pressAmt += (targetP - v.pressAmt) * 0.28;
+    const mobile = isCompactMobile();
+
+    for (const v of slots) {
+      if (!v.loaded) continue;
+      if (mobile && v.isCorner) continue;
+
+      v.fadeIn = Math.min(1, v.fadeIn + dt * 2.4);
+      v.hoverAmt += ((v.hovered ? 1 : 0) - v.hoverAmt) * 0.14;
+      v.pressAmt += ((v.pressed ? 1 : 0) - v.pressAmt) * 0.25;
 
       v.update(elapsed, dt, v);
 
@@ -542,8 +576,8 @@ export function initHeroCorner3D(
         rect.top > canvasRect.bottom ||
         rect.right < canvasRect.left ||
         rect.left > canvasRect.right ||
-        rect.width <= 0 ||
-        rect.height <= 0
+        rect.width <= 2 ||
+        rect.height <= 2
       ) {
         continue;
       }
@@ -570,8 +604,7 @@ export function initHeroCorner3D(
     cleanups.forEach((fn) => fn());
     ro.disconnect();
     io.disconnect();
-    geos.forEach((g) => g.dispose());
-    mats.forEach((m) => m.dispose());
+    loadedDisposables.forEach((d) => d.dispose());
     envRT.dispose();
     renderer.dispose();
   };

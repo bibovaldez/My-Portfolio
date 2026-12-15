@@ -20,13 +20,13 @@ function createStudioEnv(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget
   pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x0b0f14);
+  envScene.background = new THREE.Color(0x171a1d);
 
   const cards: Array<[number, number, number, [number, number, number]]> = [
-    [14, 7, 0xffffff, [0, 9, 7]],
-    [10, 8, 0xff6b35, [9, 2, -4]],
-    [10, 8, 0x3b82f6, [-9, -2, 5]],
-    [12, 5, 0xe2e8f0, [0, -8, 6]],
+    [14, 7, 0xe9eae7, [0, 9, 7]],
+    [10, 8, 0xff4b1f, [9, 2, -4]],
+    [10, 8, 0x347cf0, [-9, -2, 5]],
+    [12, 5, 0xd8dde4, [0, -8, 6]],
   ];
 
   const disposables: Array<{ dispose: () => void }> = [];
@@ -82,17 +82,17 @@ export function initGearScene(canvas: HTMLCanvasElement, sectionEl: HTMLElement)
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
   camera.position.set(0, 0, 9.2);
 
-  scene.add(new THREE.HemisphereLight(0xf1f5ff, 0x0b0f14, 0.95));
+  scene.add(new THREE.HemisphereLight(0xf1f5ff, 0x171a1d, 0.95));
 
   const keyLight = new THREE.DirectionalLight(0xfff9f2, 2.7);
   keyLight.position.set(6, 8, 9);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xff5a1f, 2.2);
+  const rimLight = new THREE.DirectionalLight(0xff4b1f, 2.2);
   rimLight.position.set(8, -4, -6);
   scene.add(rimLight);
 
-  const fillLight = new THREE.DirectionalLight(0x3b82f6, 1.7);
+  const fillLight = new THREE.DirectionalLight(0x347cf0, 1.7);
   fillLight.position.set(-7, 3, 5);
   scene.add(fillLight);
 
@@ -119,12 +119,12 @@ export function initGearScene(canvas: HTMLCanvasElement, sectionEl: HTMLElement)
 
   // Cohesive industrial-masculine sticker palette (6 faces)
   const faceMats = {
-    px: trackMat(new THREE.MeshStandardMaterial({ color: 0xff5a1f, metalness: 0.32, roughness: 0.24 })), // Forged Orange
-    nx: trackMat(new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.38, roughness: 0.24 })), // Steel Blue
-    py: trackMat(new THREE.MeshStandardMaterial({ color: 0xeceee9, metalness: 0.45, roughness: 0.22 })), // Machined Titanium
-    ny: trackMat(new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.42, roughness: 0.26 })), // Precision Amber
-    pz: trackMat(new THREE.MeshStandardMaterial({ color: 0xd1d7e0, metalness: 0.78, roughness: 0.2 })),  // Brushed Silver
-    nz: trackMat(new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.28 })), // Dark Slate Steel
+    px: trackMat(new THREE.MeshStandardMaterial({ color: 0xff4b1f, metalness: 0.32, roughness: 0.24 })), // Signal Orange
+    nx: trackMat(new THREE.MeshStandardMaterial({ color: 0x347cf0, metalness: 0.38, roughness: 0.24 })), // Electric Blue
+    py: trackMat(new THREE.MeshStandardMaterial({ color: 0xe9eae7, metalness: 0.45, roughness: 0.22 })), // Brushed Titanium
+    ny: trackMat(new THREE.MeshStandardMaterial({ color: 0x303438, metalness: 0.72, roughness: 0.26 })), // Machined Steel
+    pz: trackMat(new THREE.MeshStandardMaterial({ color: 0xd1d5d9, metalness: 0.8, roughness: 0.2 })),   // Brushed Silver
+    nz: trackMat(new THREE.MeshStandardMaterial({ color: 0x1e2227, metalness: 0.68, roughness: 0.28 })), // Dark Graphite
   };
 
   // Rounded-bevel cubie core + recessed glossy sticker tiles

@@ -8,11 +8,17 @@
       name="description"
       content="Portfolio of John Rey E. Valdez Jr. · Workflow Automation, GoHighLevel, Microsoft Power Platform, Global IT Support, and Digital Operations."
     />
-    <meta name="theme-color" content="#0B0F14" />
+    <meta name="theme-color" content="#171A1D" />
+    <link
+      rel="preload"
+      as="image"
+      href="/assets/hero-watch-graphite.jpg"
+      fetchpriority="high"
+    />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0F14'/%3E%3Cpath d='M34 8L16 34h13l-3 22 22-28H34l0-20z' fill='%23FF5A1F'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23171A1D'/%3E%3Cpath d='M34 8L16 34h13l-3 22 22-28H34l0-20z' fill='%23FF4B1F'/%3E%3C/svg%3E"
     />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -46,30 +52,40 @@
         </filter>
       </defs>
     </svg>
-    <!-- 1. FIXED TOP NAVBAR (86px) -->
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <!-- 1. FIXED TOP NAVBAR (84px) -->
     <header class="site-header" id="site-header">
       <div class="header-inner">
         <a href="#hero" class="brand-wordmark" aria-label="John Rey Home">
           john rey<span class="brand-dot">.</span>
         </a>
-        <button
-          type="button"
-          class="menu-trigger"
-          id="menu-trigger"
-          aria-label="Open navigation menu"
-          aria-haspopup="dialog"
-          aria-controls="nav-drawer"
-        >
-          <span class="menu-trigger-gear" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
-              <path
-                d="M12 2.5L13.7 4.7L16.4 4.1L16.9 6.8L19.6 7.5L18.8 10.2L20.9 12L18.8 13.8L19.6 16.5L16.9 17.2L16.4 19.9L13.7 19.3L12 21.5L10.3 19.3L7.6 19.9L7.1 17.2L4.4 16.5L5.2 13.8L3.1 12L5.2 10.2L4.4 7.5L7.1 6.8L7.6 4.1L10.3 4.7L12 2.5Z"
-                fill="currentColor"
-              />
-              <circle cx="12" cy="12" r="3.4" fill="#0B0F14" />
-            </svg>
-          </span>
-        </button>
+
+        <div class="header-actions">
+          <nav class="header-quick-nav" aria-label="Primary sections">
+            <a href="#projects" class="header-nav-link">Selected Work</a>
+            <a href="#services" class="header-nav-link">Capabilities</a>
+            <a href="#archive" class="header-nav-link">Credentials</a>
+            <a href="#contact" class="header-nav-cta">Hire Me ↗</a>
+          </nav>
+          <button
+            type="button"
+            class="menu-trigger"
+            id="menu-trigger"
+            aria-label="Open navigation menu"
+            aria-haspopup="dialog"
+            aria-controls="nav-drawer"
+          >
+            <span class="menu-trigger-gear" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+                <path
+                  d="M12 2.5L13.7 4.7L16.4 4.1L16.9 6.8L19.6 7.5L18.8 10.2L20.9 12L18.8 13.8L19.6 16.5L16.9 17.2L16.4 19.9L13.7 19.3L12 21.5L10.3 19.3L7.6 19.9L7.1 17.2L4.4 16.5L5.2 13.8L3.1 12L5.2 10.2L4.4 7.5L7.1 6.8L7.6 4.1L10.3 4.7L12 2.5Z"
+                  fill="currentColor"
+                />
+                <circle cx="12" cy="12" r="3.4" fill="#171A1D" />
+              </svg>
+            </span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -77,48 +93,73 @@
       <!-- 2. HERO SECTION (100vh) -->
       <section class="hero-section" id="hero" aria-label="Hero">
         <div class="hero-frame" id="hero-frame">
-          <!-- Full-bleed WebGL GLSL Liquid Displacement Photo Canvas -->
+          <!-- Full-bleed WebGL Dark-Graphite Mechanical Watch & Project Backdrop Canvas -->
           <canvas id="hero-liquid-canvas" class="hero-liquid-canvas" aria-hidden="true"></canvas>
           <div class="hero-vignette" aria-hidden="true"></div>
           <div class="hero-grid-overlay" aria-hidden="true"></div>
 
-          <!-- Shared Scissored WebGL Canvas rendering the 4 distinct 3D Corner Badges -->
+          <!-- Object 1: Centerpiece 3D Mechanical Watch Calibre Movement Viewport -->
+          <div id="hero-watch-3d" class="hero-watch-3d" aria-hidden="true"></div>
+
+          <!-- Shared Scissored WebGL Canvas rendering Object 1 Watch Movement + 4 Authentic 3D Engineering Products -->
           <canvas id="hero-corners-canvas" class="hero-corners-canvas" aria-hidden="true"></canvas>
 
-          <!-- Massive centered display wordmark -->
+          <!-- Subtle radial legibility buffer behind main typography -->
+          <div class="hero-watch-scrim" aria-hidden="true"></div>
+
+          <!-- Massive centered display wordmark & value proposition -->
           <div class="hero-centerpiece">
-            <p class="hero-kicker" id="hero-slide-caption">01 · SYSTEMS : PRECISION WORKFLOW AUTOMATION</p>
+            <p class="hero-kicker" id="hero-slide-caption">01 · WORKFLOW AUTOMATION : AESTHORIA GHL &amp; NETLIFY FUNNEL</p>
             <h1 class="hero-wordmark">JOHN REY</h1>
-            <p class="hero-role-pill">VIRTUAL EXECUTIVE ASSISTANT · AUTOMATION ENGINEER</p>
+            <p class="hero-role-pill">
+              <span>VIRTUAL EXECUTIVE ASSISTANT</span>
+              <span class="hero-role-dot" aria-hidden="true">•</span>
+              <span>AUTOMATION ENGINEER</span>
+            </p>
+            <p class="hero-value-prop">
+              Building intelligent workflows, automated systems, and operational infrastructure.
+            </p>
+            <div class="hero-mobile-actions">
+              <a href="#contact" class="hero-mobile-btn btn-signal">HIRE ME ↗</a>
+              <a href="#projects" class="hero-mobile-btn btn-titanium">SELECTED WORK ↓</a>
+            </div>
           </div>
 
-          <!-- 4 Interactive 3D Corner Sculptures -->
-          <!-- Top-Left: 3D Titanium Torus-Knot & Orange Gyro Core -->
-          <div class="hero-sticker sticker-tl" aria-label="Automation and AI Operations">
+          <!-- 4 Authentic Real-World 3D Engineering Product Models -->
+          <!-- Upper-Left (Object 5): 150mm Stainless Digital Vernier Caliper -->
+          <div class="hero-sticker sticker-tl" aria-label="Precision Automation and AI Operations">
             <div class="sticker-3d-stage" id="sticker-tl-3d" aria-hidden="true"></div>
+            <span class="sticker-3d-meta">CALIBRATED · 0.01 MM</span>
             <span class="sticker-3d-pill pill-dark">AUTOMATION · AI OPS</span>
           </div>
 
-          <!-- Top-Right: 3D Geodesic Global Remote Sphere -->
-          <div class="hero-sticker sticker-tr" aria-label="Location: Philippines, Global Remote">
+          <!-- Upper-Right (Object 2): Universal Robots UR5e 6-Axis Industrial Cobot Arm -->
+          <div class="hero-sticker sticker-tr" aria-label="Universal Robots UR5e: Philippines, Global Remote">
             <div class="sticker-3d-stage" id="sticker-tr-3d" aria-hidden="true"></div>
+            <span class="sticker-3d-meta">UR5e 6-DOF · GMT+8</span>
             <span class="sticker-3d-pill pill-blue">PH · GLOBAL REMOTE</span>
           </div>
 
-          <!-- Bottom-Left: 3D Tactile Mechanical Keycap Switch ("SELECTED WORK ↓") -->
+          <!-- Lower-Left (Object 3): 1U 24-Port Managed Enterprise Network Switch ("SELECTED WORK ↓") -->
           <a href="#projects" class="hero-sticker sticker-bl" aria-label="Jump to Selected Work">
             <div class="sticker-3d-stage" id="sticker-bl-3d" aria-hidden="true"></div>
+            <span class="sticker-3d-meta">1U 24×RJ45 · SFP+</span>
             <span class="sticker-3d-pill pill-titanium">SELECTED WORK ↓</span>
           </a>
 
-          <!-- Bottom-Right: 3D Forged-Orange Power Bolt & Hex Reactor ("HIRE ME") -->
+          <!-- Lower-Right (Object 4): Photogrammetry Industrial Control PCB ("HIRE ME ↗") -->
           <a href="#contact" class="hero-sticker sticker-br" aria-label="Hire Me: Jump to Contact">
             <div class="sticker-3d-stage" id="sticker-br-3d" aria-hidden="true"></div>
+            <span class="sticker-3d-meta">CONTROL PCB · READY</span>
             <span class="sticker-3d-pill pill-orange">HIRE ME ↗</span>
           </a>
 
-          <!-- Bottom-center 6-thumbnail interactive hover-liquid scrubber strip -->
-          <div class="hero-scrubber" id="hero-scrubber" role="tablist" aria-label="Hover thumbnails to morph showcase slides"></div>
+          <!-- Bottom-center Selected Work Project Thumbnail Navigation Dock -->
+          <nav
+            class="hero-scrubber"
+            id="hero-scrubber"
+            aria-label="Selected Work: hover to preview, click to open full project case study"
+          ></nav>
         </div>
 
         <!-- Landing Page Skills Bar (Docked right below Hero on first screen) -->

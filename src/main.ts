@@ -5,7 +5,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 import {
-  HERO_SLIDES,
   MARQUEE_TILES,
   PROFILE,
   PROJECTS,
@@ -24,9 +23,9 @@ const prefersReducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ==========================================================================
-   HERO WEBGL LIQUID SLIDESHOW & HOVER-TRIGGERED 6-THUMBNAIL SCRUBBER
+   HERO WEBGL BACKDROP, ENTRANCE CHOREOGRAPHY & SELECTED WORK THUMBNAIL DOCK
    ========================================================================== */
-function initHeroSlideshow(): void {
+function initHeroSlideshow(openProjectByIndex: (index: number) => void): void {
   const heroSection = document.getElementById('hero');
   const heroFrame = document.getElementById('hero-frame');
   const liquidCanvas = document.getElementById('hero-liquid-canvas') as HTMLCanvasElement | null;
@@ -36,48 +35,94 @@ function initHeroSlideshow(): void {
 
   if (!heroSection || !scrubber || !liquidCanvas) return;
 
-  const liquid = initHeroLiquidSlideshow(
-    liquidCanvas,
-    heroSection,
-    HERO_SLIDES.map((s) => s.src)
-  );
+  const backdropUrls = PROJECTS.map((p) => p.heroBackdrop);
+  const liquid = initHeroLiquidSlideshow(liquidCanvas, heroSection, backdropUrls);
 
   if (cornersCanvas && heroFrame) {
     initHeroCorner3D(cornersCanvas, heroFrame);
   }
 
+  // Controlled, precision entrance reveal for main Hero typography
+  if (!prefersReducedMotion()) {
+    gsap.from(
+      [
+        '.hero-kicker',
+        '.hero-wordmark',
+        '.hero-role-pill',
+        '.hero-value-prop',
+        '.hero-mobile-actions',
+        '.hero-scrubber',
+      ],
+      {
+        y: 16,
+        opacity: 0,
+        duration: 0.78,
+        stagger: 0.065,
+        ease: 'expo.out',
+        clearProps: 'transform,opacity',
+      }
+    );
+  }
+
   const thumbBtns: HTMLButtonElement[] = [];
 
-  HERO_SLIDES.forEach((slide, idx) => {
+  PROJECTS.forEach((project, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `scrubber-thumb${idx === 0 ? ' is-active' : ''}`;
-    btn.setAttribute('role', 'tab');
-    btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
-    btn.setAttribute('aria-label', `Slide ${idx + 1}: ${slide.caption}`);
+    btn.dataset.active = idx === 0 ? 'true' : 'false';
+    btn.setAttribute(
+      'aria-label',
+      `Open case study ${idx + 1}: ${project.title} (${project.category})`
+    );
+
+    const mediaWrap = document.createElement('span');
+    mediaWrap.className = 'scrubber-thumb-media';
 
     const thumbImg = document.createElement('img');
-    thumbImg.src = slide.src;
+    thumbImg.src = project.image;
     thumbImg.alt = '';
-    thumbImg.loading = 'eager';
+    thumbImg.width = 76;
+    thumbImg.height = 50;
+    if (idx > 0) {
+      thumbImg.setAttribute('fetchpriority', 'low');
+      thumbImg.loading = 'lazy';
+    }
+    thumbImg.decoding = 'async';
+    mediaWrap.appendChild(thumbImg);
+
+    const metaWrap = document.createElement('span');
+    metaWrap.className = 'scrubber-thumb-meta';
+
+    const catSpan = document.createElement('span');
+    catSpan.className = 'scrubber-thumb-cat';
+    catSpan.textContent = `0${idx + 1} · ${project.category}`;
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'scrubber-thumb-title';
+    nameSpan.textContent = project.shortTitle;
+
+    metaWrap.append(catSpan, nameSpan);
 
     const progress = document.createElement('span');
     progress.className = 'scrubber-progress';
+    progress.setAttribute('aria-hidden', 'true');
     const bar = document.createElement('span');
     bar.className = 'scrubber-progress-bar';
     progress.appendChild(bar);
 
-    btn.append(thumbImg, progress);
+    btn.append(mediaWrap, metaWrap, progress);
     scrubber.appendChild(btn);
     thumbBtns.push(btn);
   });
 
   let activeIndex = 0;
   let timerId: number | undefined;
-  const SLIDE_DURATION = 5200;
+  let dockHovered = false;
+  const SLIDE_DURATION = 6200;
 
-  function setSlide(nextIdx: number): void {
-    const normalized = ((nextIdx % HERO_SLIDES.length) + HERO_SLIDES.length) % HERO_SLIDES.length;
+  function setSlide(nextIdx: number, scrollIntoDock = false): void {
+    const normalized = ((nextIdx % PROJECTS.length) + PROJECTS.length) % PROJECTS.length;
     const changed = normalized !== activeIndex;
     activeIndex = normalized;
 
@@ -88,15 +133,19 @@ function initHeroSlideshow(): void {
     thumbBtns.forEach((btn, i) => {
       const isActive = i === activeIndex;
       btn.classList.remove('is-active');
-      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      btn.dataset.active = isActive ? 'true' : 'false';
       if (isActive) {
         void btn.offsetWidth;
         btn.classList.add('is-active');
+        if (scrollIntoDock) {
+          btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
       }
     });
 
     if (captionEl) {
-      captionEl.textContent = `${HERO_SLIDES[activeIndex].label} : ${HERO_SLIDES[activeIndex].caption.toUpperCase()}`;
+      const p = PROJECTS[activeIndex];
+      captionEl.textContent = `0${activeIndex + 1} · ${p.category.toUpperCase()} : ${p.title.toUpperCase()}`;
     }
   }
 
@@ -104,27 +153,55 @@ function initHeroSlideshow(): void {
     if (prefersReducedMotion()) return;
     window.clearInterval(timerId);
     timerId = window.setInterval(() => {
-      setSlide(activeIndex + 1);
+      if (!dockHovered) {
+        setSlide(activeIndex + 1, false);
+      }
     }, SLIDE_DURATION);
   }
 
+  scrubber.addEventListener('pointerenter', () => {
+    dockHovered = true;
+  });
+  scrubber.addEventListener('pointerleave', () => {
+    dockHovered = false;
+    startAutoAdvance();
+  });
+
   thumbBtns.forEach((btn, idx) => {
-    // HOVER triggers the WebGL liquid transition immediately (no click required!)
+    // Hover smoothly previews the real project backdrop & active indicator
     btn.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
-        setSlide(idx);
-        startAutoAdvance();
+        setSlide(idx, false);
       }
     });
 
-    // Click / tap support for keyboard & touch users
+    // Focus previews the project for keyboard navigation
+    btn.addEventListener('focus', () => {
+      setSlide(idx, true);
+    });
+
+    // Click / Enter / Space opens the full real Project Case Study dialog
     btn.addEventListener('click', () => {
-      setSlide(idx);
-      startAutoAdvance();
+      setSlide(idx, true);
+      openProjectByIndex(idx);
+    });
+
+    // Left / Right / Home / End arrow-key navigation across the Selected Work dock
+    btn.addEventListener('keydown', (e) => {
+      let target: number | null = null;
+      if (e.key === 'ArrowRight') target = (idx + 1) % thumbBtns.length;
+      else if (e.key === 'ArrowLeft') target = (idx - 1 + thumbBtns.length) % thumbBtns.length;
+      else if (e.key === 'Home') target = 0;
+      else if (e.key === 'End') target = thumbBtns.length - 1;
+
+      if (target !== null) {
+        e.preventDefault();
+        thumbBtns[target]?.focus();
+      }
     });
   });
 
-  setSlide(0);
+  setSlide(0, false);
   startAutoAdvance();
 
   // Populate Landing Page Core Skills Bar docked directly below Hero
@@ -257,8 +334,8 @@ function initProjectsSection(openProjectByIndex: (index: number) => void): void 
     <svg viewBox="0 0 120 120" aria-hidden="true">
       <path
         d="M52 4 H68 L72 17 A40 40 0 0 1 83 22 L95 14 L106 25 L98 37 A40 40 0 0 1 103 48 L116 52 V68 L103 72 A40 40 0 0 1 98 83 L106 95 L95 106 L83 98 A40 40 0 0 1 72 103 L68 116 H52 L48 103 A40 40 0 0 1 37 98 L25 106 L14 95 L22 83 A40 40 0 0 1 17 72 L4 68 V52 L17 48 A40 40 0 0 1 22 37 L14 25 L25 14 L37 22 A40 40 0 0 1 48 17 Z"
-        fill="#0B0F14"
-        stroke="#FF5A1F"
+        fill="#171A1D"
+        stroke="#FF4B1F"
         stroke-width="2.5"
         stroke-linejoin="round"
       />
@@ -628,7 +705,7 @@ function initFooter(): void {
 function boot(): void {
   initNavDrawer();
   const projectModal = initProjectModal(PROJECTS);
-  initHeroSlideshow();
+  initHeroSlideshow(projectModal.openProjectByIndex);
   initAboutSection();
   initProjectsSection(projectModal.openProjectByIndex);
   initServicesSection();
