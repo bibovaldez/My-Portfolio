@@ -745,10 +745,12 @@ export class MechanicalWorkshop3D {
 
       if (h.planetCarrier && h.planetGears) {
         // Epicyclic planetary law: ω_carrier = ω_sun * (12 / (12 + 36)) = 0.25 * ω_sun
+        // Offset each planet by half a tooth step (π / 12) so planet teeth nest cleanly inside the Sun's valleys
         const carrierAng = p.spinAngle * 0.25;
         h.planetCarrier.rotation.z = carrierAng;
+        const halfPlanetTooth = Math.PI / 12;
         for (const pg of h.planetGears) {
-          pg.rotation.z = -p.spinAngle * 0.75;
+          pg.rotation.z = halfPlanetTooth - p.spinAngle * 0.75;
         }
       }
 

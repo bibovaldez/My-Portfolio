@@ -353,10 +353,19 @@ export class MechanicalSimulationEngine {
     const MESH_TOL = STD_MODULE * 0.62;
     let hasJam = false;
 
-    // Seed BFS queue with all active electric prime movers
+    // Seed BFS queue with all active electric prime movers (stay powered while coasting down smoothly!)
+    interface DrivenEdge {
+      parent: PlacedComponent;
+      child: PlacedComponent;
+      kind: 'coaxial' | 'external' | 'internal' | 'worm' | 'link';
+      tParent: number;
+      tChild: number;
+    }
+    const drivenOrder: DrivenEdge[] = [];
+
     const queue: PlacedComponent[] = [];
     for (const m of motors) {
-      m.powered = this.isRunning && Math.abs(this.smoothedMotorRpm) > 0.3;
+      m.powered = Math.abs(this.smoothedMotorRpm) > 0.25;
       m.rpm = this.smoothedMotorRpm;
       m.omega = (m.rpm * Math.PI * 2) / 60;
       m.ratioToSource = 1.0;
@@ -398,7 +407,13 @@ export class MechanicalSimulationEngine {
             next.ratioToSource = curr.ratioToSource;
             next.stageDepth = curr.stageDepth;
             next.sourceMotorUid = curr.sourceMotorUid;
-            next.spinAngle = curr.spinAngle;
+            drivenOrder.push({
+              parent: curr,
+              child: next,
+              kind: 'coaxial',
+              tParent: 1,
+              tChild: 1,
+            });
             queue.push(next);
           }
         }
@@ -431,18 +446,14 @@ export class MechanicalSimulationEngine {
             next.ratioToSource = curr.ratioToSource * stageRatio;
             next.stageDepth = curr.stageDepth + 1;
             next.sourceMotorUid = curr.sourceMotorUid;
+            drivenOrder.push({
+              parent: curr,
+              child: next,
+              kind: match.kind,
+              tParent: match.tA,
+              tChild: match.tB,
+            });
             queue.push(next);
-
-            // Synchronize involute tooth-in-valley phase angle
-            if (match.kind === 'external' && match.tB > 1) {
-              const phi = Math.atan2(next.y - curr.y, next.x - curr.x);
-              const stepCurr = (Math.PI * 2) / match.tA;
-              const stepNext = (Math.PI * 2) / match.tB;
-              const toothOffset = (phi - curr.spinAngle) / stepCurr;
-              const targetAngle = phi + Math.PI - (toothOffset + 0.5) * stepNext;
-              const diffAng = shortestAngleDiff(next.spinAngle, targetAngle, stepNext);
-              next.spinAngle += diffAng * Math.min(1, dt * 24);
-            }
           } else if (next.powered && Math.abs(next.omega - expectedOmega) > 0.45) {
             // Triangular gear lock / conflicting ratio loop detected!
             hasJam = true;
@@ -471,11 +482,6 @@ export class MechanicalSimulationEngine {
         const dirSign = link.crossed && link.kind !== 'chain' ? -1 : 1;
 
         link.ratio = stageRatio;
-        if (curr.powered) {
-          link.powered = true;
-          link.linearSpeed = curr.omega * rCurr;
-        }
-
         if (!partner.powered && curr.powered) {
           partner.powered = true;
           partner.omega = dirSign * curr.omega * stageRatio;
@@ -483,6 +489,13 @@ export class MechanicalSimulationEngine {
           partner.ratioToSource = curr.ratioToSource * stageRatio;
           partner.stageDepth = curr.stageDepth + 1;
           partner.sourceMotorUid = curr.sourceMotorUid;
+          drivenOrder.push({
+            parent: curr,
+            child: partner,
+            kind: 'link',
+            tParent: currDef.teeth || 1,
+            tChild: partnerDef.teeth || 1,
+          });
           queue.push(partner);
         }
       }
@@ -516,12 +529,45 @@ export class MechanicalSimulationEngine {
     const distinctShaftCenters = new Set<string>();
 
     for (const p of parts) {
-      const def = getDefinition(p.defId);
       if (p.powered) {
         p.omega *= droopFactor;
         p.rpm *= droopFactor;
+        // Integrate spin angle first for all components (motors & belt/chain-driven nodes)
         p.spinAngle += p.omega * VISUAL_OMEGA_SCALE * dt;
+      }
+    }
 
+    // Topological phase-lock pass: mathematically lock every meshed & coaxial gear tooth-in-valley
+    // with ZERO counter-fighting, ZERO jitter, and exact forward/reverse derivative!
+    const phaseBlend = Math.min(1, dt * 18);
+    for (const edge of drivenOrder) {
+      const { parent, child, kind, tParent, tChild } = edge;
+      if (!parent.powered || !child.powered) continue;
+
+      if (kind === 'coaxial') {
+        child.spinAngle = parent.spinAngle;
+      } else if (kind === 'external' && tParent > 1 && tChild > 1) {
+        const phi = Math.atan2(child.y - parent.y, child.x - parent.x);
+        const stepP = (Math.PI * 2) / tParent;
+        const stepC = (Math.PI * 2) / tChild;
+        // Derivative d(exactChild)/d(parent.spinAngle) = -stepC / stepP = -(tParent / tChild)
+        const exactChild = phi + Math.PI + (0.5 - (parent.spinAngle - phi) / stepP) * stepC;
+        const err = shortestAngleDiff(child.spinAngle, exactChild, stepC);
+        child.spinAngle += err * phaseBlend;
+      } else if (kind === 'internal' && tParent > 1 && tChild > 1) {
+        const phi = Math.atan2(child.y - parent.y, child.x - parent.x);
+        const stepP = (Math.PI * 2) / tParent;
+        const stepC = (Math.PI * 2) / tChild;
+        // Internal ring meshes in SAME direction: d(exactChild)/d(parent.spinAngle) = +(tParent / tChild)
+        const exactChild = phi + ((parent.spinAngle - phi) / stepP) * stepC;
+        const err = shortestAngleDiff(child.spinAngle, exactChild, stepC);
+        child.spinAngle += err * phaseBlend;
+      }
+    }
+
+    for (const p of parts) {
+      const def = getDefinition(p.defId);
+      if (p.powered) {
         const keyCenter = `${Math.round(p.x * 10)},${Math.round(p.y * 10)}`;
         distinctShaftCenters.add(keyCenter);
 
@@ -578,17 +624,21 @@ export class MechanicalSimulationEngine {
       }
     }
 
-    // Advance belt & chain surface phase
+    // Advance belt & chain surface phase aligned with fromUid pulley surface velocity
     let activeBeltsCount = 0;
     let activeChainsCount = 0;
     for (const l of links) {
       const a = byUid.get(l.fromUid);
       const b = byUid.get(l.toUid);
       l.powered = Boolean(a?.powered && b?.powered) && !hasJam;
-      if (l.powered) {
-        l.travelPhase += l.linearSpeed * droopFactor * VISUAL_OMEGA_SCALE * dt;
+      if (l.powered && a) {
+        const rFrom = getPitchRadius(getDefinition(a.defId), false);
+        l.linearSpeed = a.omega * rFrom;
+        l.travelPhase += l.linearSpeed * VISUAL_OMEGA_SCALE * dt;
         if (l.kind === 'chain') activeChainsCount += 1;
         else activeBeltsCount += 1;
+      } else {
+        l.linearSpeed = 0;
       }
     }
 
