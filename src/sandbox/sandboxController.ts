@@ -1027,11 +1027,19 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
   let uiRefreshAcc = 0;
   let disposed = false;
 
+  const onVisibilityChange = () => {
+    audio.setViewportAudible(document.visibilityState !== 'hidden' && workshop.isVisible);
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
   const tick = (now: number) => {
     if (disposed) return;
     rafId = requestAnimationFrame(tick);
 
-    if (document.visibilityState === 'hidden' || !workshop.isVisible) {
+    const onScreen = document.visibilityState !== 'hidden' && workshop.isVisible;
+    audio.setViewportAudible(onScreen);
+
+    if (!onScreen) {
       lastNow = now;
       return;
     }
@@ -1112,6 +1120,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     clearAutoBuildTimers();
     window.clearTimeout(toastTimer);
     window.removeEventListener('keydown', onKeyDown);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     audio.dispose();
     workshop.dispose();
   };

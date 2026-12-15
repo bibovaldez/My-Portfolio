@@ -66,6 +66,7 @@ export class MechanicalAudioEngine {
   private frameCounter = 0;
   private impulseBudgetThisFrame = 0;
   private unlocked = false;
+  private viewportAudible = true;
 
   /** Unlocks Web Audio on the first explicit user click/drag inside the sandbox */
   public unlockFromUserGesture(): void {
@@ -146,13 +147,33 @@ export class MechanicalAudioEngine {
   public applyBusVolumes(): void {
     if (!this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
-    const activeMaster = this.settings.enabled && !this.settings.muted ? this.settings.masterVolume : 0;
-    this.masterGain.gain.setTargetAtTime(activeMaster, now, 0.03);
+    const activeMaster =
+      this.settings.enabled && !this.settings.muted && this.viewportAudible
+        ? this.settings.masterVolume
+        : 0;
+    this.masterGain.gain.setTargetAtTime(activeMaster, now, 0.045);
     this.mechBus?.gain.setTargetAtTime(this.settings.mechanicalVolume, now, 0.03);
     this.motorBus?.gain.setTargetAtTime(this.settings.motorVolume, now, 0.03);
     this.engineBus?.gain.setTargetAtTime(this.settings.engineVolume, now, 0.03);
     this.uiBus?.gain.setTargetAtTime(this.settings.interactionVolume, now, 0.03);
     this.ambientBus?.gain.setTargetAtTime(this.settings.ambientVolume, now, 0.05);
+  }
+
+  /** Smoothly mutes all mechanical & ambient audio when the 3D sandbox scrolls off-screen or tab is hidden */
+  public setViewportAudible(audible: boolean): void {
+    if (this.viewportAudible === audible) return;
+    this.viewportAudible = audible;
+    if (!this.ctx || !this.unlocked) return;
+
+    if (!audible) {
+      this.applyBusVolumes();
+      Array.from(this.voices.keys()).forEach((k) => this.releaseVoice(k));
+    } else if (this.settings.enabled && !this.settings.muted) {
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      this.applyBusVolumes();
+    }
   }
 
   public updateSettings(patch: Partial<AudioBusSettings>): void {
@@ -371,7 +392,7 @@ export class MechanicalAudioEngine {
     links: TransmissionLink[],
     telemetry: SimulationTelemetry
   ): void {
-    if (!this.ctx || !this.unlocked || !this.settings.enabled || this.settings.muted) {
+    if (!this.ctx || !this.unlocked || !this.settings.enabled || this.settings.muted || !this.viewportAudible) {
       if (this.voices.size > 0) {
         Array.from(this.voices.keys()).forEach((k) => this.releaseVoice(k));
       }
