@@ -124,28 +124,26 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
         <div class="sbx-viewport" id="sbx-viewport">
           <canvas id="footer-physics-canvas" aria-label="3D Mechanical Engineering Sandbox Workspace"></canvas>
 
-          <!-- Floating Top-Center CAD Manipulation & Camera Toolbar -->
-          <div class="sbx-cad-toolbar" role="toolbar" aria-label="3D manipulation and camera tools">
-            <button type="button" class="sbx-tool-btn is-active" data-tool="select" title="Select & Magnetic Drag">Drag</button>
-            <button type="button" class="sbx-tool-btn" data-tool="translate" title="3D XYZ Axis Move Gizmo">Move XYZ</button>
-            <button type="button" class="sbx-tool-btn" data-tool="rotate" title="3D Rotation Gizmo">Rotate</button>
+          <!-- Floating Top-Center Semi-3D CAD Toolbar -->
+          <div class="sbx-cad-toolbar" role="toolbar" aria-label="Semi-3D manipulation and camera tools">
+            <button type="button" class="sbx-tool-btn is-active" data-tool="select" title="Select & Magnetic Semi-3D Drag">Drag</button>
             <button type="button" class="sbx-tool-btn" data-tool="link" id="sbx-link-tool-btn" title="Connect Timing Belt or Chain">Link Belt</button>
             <span class="sbx-tool-sep"></span>
             <button type="button" class="sbx-tool-btn" id="sbx-rot90-btn" title="Rotate placement preview 90° (R)">Rot 90°</button>
             <button type="button" class="sbx-tool-btn" id="sbx-dup-btn" title="Duplicate selected component (Ctrl+D)">Dup</button>
-            <button type="button" class="sbx-tool-btn" id="sbx-del-btn" title="Delete selected component (Del)">Del</button>
+            <button type="button" class="sbx-tool-btn" id="sbx-del-btn" title="Delete selected component (Del / Right-Click)">Del</button>
             <button type="button" class="sbx-tool-btn" id="sbx-undo-btn" title="Undo (Ctrl+Z)">Undo</button>
             <button type="button" class="sbx-tool-btn" id="sbx-redo-btn" title="Redo (Ctrl+Y)">Redo</button>
             <span class="sbx-tool-sep"></span>
             <button type="button" class="sbx-tool-btn" id="sbx-proj-btn" title="Switch Perspective / Orthographic CAD Camera">Persp</button>
             <button type="button" class="sbx-tool-btn" id="sbx-focus-btn" title="Focus Selected Component (F)">Focus</button>
-            <button type="button" class="sbx-tool-btn" id="sbx-camreset-btn" title="Reset 3D Orbit Camera">Cam ⟲</button>
+            <button type="button" class="sbx-tool-btn" id="sbx-camreset-btn" title="Reset Semi-3D Camera">Cam ⟲</button>
             <button type="button" class="sbx-tool-btn" id="sbx-explode-btn" title="Toggle Exploded Assembly Inspection View">Explode</button>
           </div>
 
           <!-- Live Connection & Blueprint Placement Hint Pill -->
           <div class="sbx-hint-pill" id="sbx-hint-pill">
-            Orbit: Left-drag empty space · Zoom: Wheel · Drag any gear to snap teeth · Shift-drag hub for coaxial shaft
+            Semi-3D Bench: Drag gears to mesh · Right-click any item to remove · Shift-drag hub for coaxial shaft
           </div>
 
           <!-- Subtle Achievement Unlocked Toast -->
@@ -243,6 +241,12 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     onSelectPart: (uid) => {
       if (uid) audio.playInteraction('select');
       renderRightPanel();
+    },
+    onRemovePart: (uid) => {
+      deletePartByUid(uid);
+    },
+    onSparkBurst: () => {
+      audio.playInteraction('spark');
     },
     onPlaceNewPart: (defId, pos, rotY, snapped) => {
       history.record(parts, links);
@@ -681,19 +685,25 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     });
   });
 
-  function deleteSelectedPart(): void {
-    if (!workshop.selectedUid) return;
-    const idx = parts.findIndex((p) => p.uid === workshop.selectedUid);
+  function deletePartByUid(uid: string | null): void {
+    if (!uid) return;
+    const idx = parts.findIndex((p) => p.uid === uid);
     if (idx === -1) return;
     history.record(parts, links);
     const removed = parts[idx];
     parts.splice(idx, 1);
     links = links.filter((l) => l.fromUid !== removed.uid && l.toUid !== removed.uid);
-    workshop.selectedUid = parts[parts.length - 1]?.uid ?? null;
+    if (workshop.selectedUid === removed.uid) {
+      workshop.selectedUid = parts[parts.length - 1]?.uid ?? null;
+    }
     workshop.syncGizmoAttachment(parts);
     audio.playInteraction('remove');
-    setHint(`Unbolted ${removed.label} from workspace.`);
+    setHint(`Unbolted ${removed.label} (Right-click any part to remove).`);
     renderRightPanel();
+  }
+
+  function deleteSelectedPart(): void {
+    deletePartByUid(workshop.selectedUid);
   }
 
   function duplicateSelectedPart(): void {
@@ -1051,7 +1061,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     latestMeshes = result.meshes;
     latestTelemetry = result.telemetry;
 
-    workshop.renderSimulationFrame(parts, links);
+    workshop.renderSimulationFrame(parts, links, latestMeshes, latestTelemetry, dt);
     audio.syncFromSimulation(parts, links, latestTelemetry);
 
     uiRefreshAcc += dt;

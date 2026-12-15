@@ -18,7 +18,8 @@ export type InteractionSoundKind =
   | 'invalid'
   | 'success'
   | 'motor-start'
-  | 'motor-stop';
+  | 'motor-stop'
+  | 'spark';
 
 interface ContinuousVoice {
   key: string;
@@ -665,6 +666,9 @@ export class MechanicalAudioEngine {
         break;
       case 'motor-stop':
         tone('sine', 260, 65, 0.22, 0.11);
+        break;
+      case 'spark':
+        this.fireMechanicalTick(4200 + Math.random() * 2200, 6.5, 0.024, 0.075, this.mechBus, 0.35);
         break;
     }
   }

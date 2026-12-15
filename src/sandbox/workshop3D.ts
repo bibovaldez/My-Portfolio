@@ -7,19 +7,42 @@ import gsap from 'gsap';
 import { getDefinition, getPitchRadius } from './catalog';
 import { AnimHooks, MechanicalGeometryFactory } from './geometryFactory';
 import { compute3DSnap, SnapCandidate } from './simulationEngine';
-import type { LinkKind, PlacedComponent, TransmissionLink } from './types';
+import type {
+  LinkKind,
+  MeshContact,
+  PlacedComponent,
+  SimulationTelemetry,
+  TransmissionLink,
+} from './types';
 
 export type ManipulationTool = 'select' | 'translate' | 'rotate' | 'link';
 
 export interface WorkshopCallbacks {
   onUserGesture: () => void;
   onSelectPart: (uid: string | null) => void;
+  onRemovePart: (uid: string) => void;
   onPlaceNewPart: (defId: string, pos: { x: number; y: number; z: number }, rotY: number, snapped: boolean) => void;
   onPartMovedBegin: () => void;
   onPartMovedEnd: (uid: string, snapped: boolean) => void;
   onLinkPairClicked: (fromUid: string, toUid: string, kind: LinkKind) => void;
+  onSparkBurst?: () => void;
   onInvalidAction: (reason: string) => void;
   onStatusHint: (msg: string) => void;
+}
+
+interface SparkParticle {
+  alive: boolean;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  life: number;
+  maxLife: number;
+  r: number;
+  g: number;
+  b: number;
 }
 
 interface RenderedNode {
@@ -53,6 +76,15 @@ export class MechanicalWorkshop3D {
   private ghostGroup = new THREE.Group();
   private snapIndicatorRing: THREE.Mesh;
 
+  // Pooled 3D Spark Particle System (high-RPM friction, gear jam grind & dynamo plasma arcs)
+  private readonly MAX_SPARKS = 180;
+  private sparks: SparkParticle[] = [];
+  private sparkPositions: Float32Array;
+  private sparkColors: Float32Array;
+  private sparkGeo!: THREE.BufferGeometry;
+  private sparkPoints!: THREE.Points;
+  private sparkSoundCooldown = 0;
+
   private renderedNodes = new Map<string, RenderedNode>();
   private hoveredUid: string | null = null;
   public selectedUid: string | null = null;
@@ -83,12 +115,32 @@ export class MechanicalWorkshop3D {
     this.viewportEl = viewportEl;
     this.callbacks = callbacks;
 
-    this.perspCam = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 80);
-    this.perspCam.position.set(0, 1.85, 6.45);
+    this.perspCam = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 80);
+    this.perspCam.position.set(0, 1.48, 6.25);
 
     this.orthoCam = new THREE.OrthographicCamera(-4, 4, 2.25, -2.25, 0.1, 80);
     this.orthoCam.position.copy(this.perspCam.position);
     this.activeCam = this.perspCam;
+
+    this.sparkPositions = new Float32Array(this.MAX_SPARKS * 3);
+    this.sparkColors = new Float32Array(this.MAX_SPARKS * 3);
+    for (let i = 0; i < this.MAX_SPARKS; i++) {
+      this.sparks.push({
+        alive: false,
+        x: 0,
+        y: -50,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        life: 0,
+        maxLife: 0.35,
+        r: 1,
+        g: 0.5,
+        b: 0.15,
+      });
+      this.sparkPositions[i * 3 + 1] = -50;
+    }
 
     this.snapIndicatorRing = new THREE.Mesh(
       new THREE.RingGeometry(0.18, 0.22, 36),
@@ -171,14 +223,41 @@ export class MechanicalWorkshop3D {
     this.scene.add(this.ghostGroup);
     this.scene.add(this.snapIndicatorRing);
 
-    // OrbitControls
+    // 3D Spark Particle Points Layer (additive hot glow)
+    this.sparkGeo = new THREE.BufferGeometry();
+    this.sparkGeo.setAttribute('position', new THREE.BufferAttribute(this.sparkPositions, 3));
+    this.sparkGeo.setAttribute('color', new THREE.BufferAttribute(this.sparkColors, 3));
+    const sparkMat = new THREE.PointsMaterial({
+      size: 0.085,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    this.sparkPoints = new THREE.Points(this.sparkGeo, sparkMat);
+    this.sparkPoints.frustumCulled = false;
+    this.scene.add(this.sparkPoints);
+
+    // Constrained Semi-3D (2.5D) OrbitControls: ZERO XY pan drift, smooth front-tilted inspection!
     this.orbit = new OrbitControls(this.activeCam, this.canvas);
     this.orbit.target.set(0, 1.15, 0);
     this.orbit.enableDamping = true;
-    this.orbit.dampingFactor = 0.08;
-    this.orbit.minDistance = 2.1;
-    this.orbit.maxDistance = 13.5;
-    this.orbit.maxPolarAngle = Math.PI * 0.51;
+    this.orbit.dampingFactor = 0.09;
+    this.orbit.enablePan = false;
+    this.orbit.enableRotate = true;
+    this.orbit.minAzimuthAngle = -0.34;
+    this.orbit.maxAzimuthAngle = 0.34;
+    this.orbit.minPolarAngle = 1.24;
+    this.orbit.maxPolarAngle = 1.62;
+    this.orbit.minDistance = 3.2;
+    this.orbit.maxDistance = 9.5;
+    this.orbit.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: null as unknown as THREE.MOUSE,
+    };
     this.orbit.update();
 
     // TransformControls XYZ Move / Rotate Gizmo
@@ -302,19 +381,61 @@ export class MechanicalWorkshop3D {
   public resetCamera(): void {
     gsap.to(this.activeCam.position, {
       x: 0,
-      y: 1.85,
-      z: 6.45,
-      duration: 0.55,
+      y: 1.48,
+      z: 6.25,
+      duration: 0.5,
       ease: 'expo.out',
     });
     gsap.to(this.orbit.target, {
       x: 0,
       y: 1.15,
       z: 0,
-      duration: 0.55,
+      duration: 0.5,
       ease: 'expo.out',
       onUpdate: () => this.orbit.update(),
     });
+  }
+
+  public spawnSparks(
+    x: number,
+    y: number,
+    z: number,
+    count: number,
+    tone: 'orange' | 'hot' | 'blue' = 'orange',
+    dirX = 0,
+    dirY = 1
+  ): void {
+    let spawned = 0;
+    for (let i = 0; i < this.MAX_SPARKS && spawned < count; i++) {
+      const s = this.sparks[i];
+      if (s.alive) continue;
+      s.alive = true;
+      s.x = x + (Math.random() - 0.5) * 0.04;
+      s.y = y + (Math.random() - 0.5) * 0.04;
+      s.z = z + 0.06 + Math.random() * 0.05;
+      const spd = 1.4 + Math.random() * 2.6;
+      const spread = (Math.random() - 0.5) * 1.4;
+      const baseA = Math.atan2(dirY, dirX) + spread;
+      s.vx = Math.cos(baseA) * spd;
+      s.vy = Math.sin(baseA) * spd + 0.65;
+      s.vz = 0.45 + Math.random() * 1.15;
+      s.maxLife = 0.22 + Math.random() * 0.28;
+      s.life = s.maxLife;
+      if (tone === 'blue') {
+        s.r = 0.35;
+        s.g = 0.72;
+        s.b = 1.0;
+      } else if (tone === 'hot') {
+        s.r = 1.0;
+        s.g = 0.92;
+        s.b = 0.58;
+      } else {
+        s.r = 1.0;
+        s.g = 0.42 + Math.random() * 0.35;
+        s.b = 0.12;
+      }
+      spawned += 1;
+    }
   }
 
   public focusComponent(part: PlacedComponent | undefined): void {
@@ -433,6 +554,25 @@ export class MechanicalWorkshop3D {
 
   private attachPointerAndDropEvents(): void {
     const c = this.canvas;
+
+    // Right-click directly on any 3D component to unbolt & remove it (or cancel placement)
+    c.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      this.callbacks.onUserGesture();
+      if (this.placingDefId) {
+        this.setPlacingPart(null);
+        this.callbacks.onStatusHint('Placement cancelled.');
+        return;
+      }
+      const uid = this.pickComponentUid(e.clientX, e.clientY);
+      if (uid) {
+        const target = this.currentPartsRef.find((p) => p.uid === uid);
+        if (target) {
+          this.spawnSparks(target.x, target.y, target.z, 10, 'orange', 0, 1);
+        }
+        this.callbacks.onRemovePart(uid);
+      }
+    });
 
     // HTML5 Drag-and-Drop from Left Component Library straight onto the 3D workspace!
     c.addEventListener('dragover', (e) => {
@@ -661,11 +801,109 @@ export class MechanicalWorkshop3D {
   }
 
   /**
-   * Synchronizes Three.js 3D scene graph with simulation state and renders one frame.
+   * Synchronizes Three.js 3D scene graph with simulation state, emits stress/jam/arc sparks, and renders one frame.
    */
-  public renderSimulationFrame(parts: PlacedComponent[], links: TransmissionLink[]): void {
+  public renderSimulationFrame(
+    parts: PlacedComponent[],
+    links: TransmissionLink[],
+    meshes: MeshContact[] = [],
+    telemetry?: SimulationTelemetry,
+    dt = 0.016
+  ): void {
     if (!this.renderer || this.disposed) return;
     this.currentPartsRef = parts;
+
+    // Emit realistic 3D sparks on overloaded/high-RPM gear meshes, jammed teeth, dynamo arcs & piston TDC!
+    this.sparkSoundCooldown = Math.max(0, this.sparkSoundCooldown - dt);
+    if (telemetry) {
+      const byUid = new Map(parts.map((p) => [p.uid, p]));
+      let emittedHotSpark = false;
+
+      for (const m of meshes) {
+        if (m.kind === 'coaxial') continue;
+        const a = byUid.get(m.fromUid);
+        const b = byUid.get(m.toUid);
+        if (!a || !b) continue;
+
+        const maxRpm = Math.max(Math.abs(a.rpm), Math.abs(b.rpm));
+        const highStress =
+          telemetry.hasJam ||
+          (a.powered && b.powered && (maxRpm > 175 || telemetry.motorLoadPct >= 52 || m.ratio >= 1.8));
+
+        if (!highStress) continue;
+
+        // Exact 3D pitch-circle tooth contact point between gear A and gear B
+        const rA = getPitchRadius(getDefinition(a.defId), false);
+        const rB = getPitchRadius(getDefinition(b.defId), false);
+        const frac = rA / Math.max(0.05, rA + rB);
+        const cx = a.x + (b.x - a.x) * frac;
+        const cy = a.y + (b.y - a.y) * frac;
+        const cz = (a.z + b.z) * 0.5;
+        // Tangent spray direction along tooth motion
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const sign = a.omega >= 0 ? 1 : -1;
+        const tx = -dy * sign;
+        const ty = dx * sign;
+
+        if (telemetry.hasJam && Math.random() < 0.72) {
+          this.spawnSparks(cx, cy, cz, 5, 'hot', tx, ty);
+          emittedHotSpark = true;
+        } else if (Math.random() < Math.min(0.45, (maxRpm - 140) / 420 + (telemetry.motorLoadPct / 240))) {
+          this.spawnSparks(cx, cy, cz, 2, Math.random() < 0.35 ? 'hot' : 'orange', tx, ty);
+          emittedHotSpark = true;
+        }
+      }
+
+      // Electric blue plasma arcs on high-output Dynamos & Generators + orange ignition sparks on Pistons
+      for (const p of parts) {
+        if (!p.powered) continue;
+        const def = getDefinition(p.defId);
+        if (def.isGenerator && Math.abs(p.rpm) > 130 && Math.random() < 0.24) {
+          this.spawnSparks(p.x, p.y, p.z + 0.08, 2, 'blue', Math.random() - 0.5, 0.8);
+        } else if (p.ignitionFlash > 0.78) {
+          this.spawnSparks(p.x, p.y + 0.65, p.z + 0.08, 4, 'orange', 0, 1.2);
+        }
+      }
+
+      if (emittedHotSpark && this.sparkSoundCooldown <= 0) {
+        this.sparkSoundCooldown = telemetry.hasJam ? 0.08 : 0.18;
+        this.callbacks.onSparkBurst?.();
+      }
+    }
+
+    // Update 3D spark particle physics (gravity + optical table bounce + hot fade)
+    for (let i = 0; i < this.MAX_SPARKS; i++) {
+      const s = this.sparks[i];
+      if (!s.alive) {
+        this.sparkPositions[i * 3 + 1] = -50;
+        continue;
+      }
+      s.life -= dt;
+      if (s.life <= 0) {
+        s.alive = false;
+        this.sparkPositions[i * 3 + 1] = -50;
+        continue;
+      }
+      s.vy -= 9.2 * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.z += s.vz * dt;
+      if (s.y < 0.04) {
+        s.y = 0.04;
+        s.vy *= -0.42;
+        s.vx *= 0.75;
+      }
+      const alpha = Math.max(0, s.life / s.maxLife);
+      this.sparkPositions[i * 3] = s.x;
+      this.sparkPositions[i * 3 + 1] = s.y;
+      this.sparkPositions[i * 3 + 2] = s.z;
+      this.sparkColors[i * 3] = s.r * alpha;
+      this.sparkColors[i * 3 + 1] = s.g * alpha * alpha;
+      this.sparkColors[i * 3 + 2] = s.b * alpha * alpha;
+    }
+    (this.sparkGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    (this.sparkGeo.attributes.color as THREE.BufferAttribute).needsUpdate = true;
 
     // If user is actively dragging the TransformControls gizmo, copy 3D gizmo transform back into part state!
     if (this.gizmo.dragging && this.selectedUid) {
@@ -880,6 +1118,10 @@ export class MechanicalWorkshop3D {
     this.io?.disconnect();
     this.orbit?.dispose();
     this.gizmo?.dispose();
+    this.sparkGeo?.dispose();
+    if (this.sparkPoints?.material instanceof THREE.Material) {
+      this.sparkPoints.material.dispose();
+    }
     this.factory.dispose();
     this.envRT?.dispose();
     this.renderer?.dispose();
