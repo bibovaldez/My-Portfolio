@@ -32,7 +32,7 @@ export const PROFILE = {
   linkedin: 'https://www.linkedin.com/in/JohnReyValdez',
   linkedinHandle: '@JohnReyValdez',
   resumePdf: '/assets/John-Rey-Valdez-Resume-2026.pdf',
-  portrait: '/assets/portrait.jpg',
+  portrait: '/assets/portrait-studio.png',
   location: 'PH · GLOBAL REMOTE',
   bioSentences: [
     'I build workflows in Power Platform and GoHighLevel to route support tickets, track software licenses, and follow up with leads.',
