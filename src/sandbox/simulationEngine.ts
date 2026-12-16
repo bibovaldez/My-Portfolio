@@ -132,7 +132,7 @@ export function evaluateGearPair(
       if (rA < getPitchRadius(defA, false) && rB < getPitchRadius(defB, false)) continue;
       const ideal = rA + rB;
       const diff = Math.abs(distXY - ideal);
-      if (!best || diff < best.diff) {
+      if (!best || diff < best.diff - 1e-4) {
         best = {
           kind: 'external',
           rA,
@@ -362,6 +362,8 @@ export class MechanicalSimulationEngine {
       tChild: number;
     }
     const drivenOrder: DrivenEdge[] = [];
+    const parentOf = new Map<string, string>();
+    const visitedEdgePairs = new Set<string>();
 
     const queue: PlacedComponent[] = [];
     for (const m of motors) {
@@ -407,6 +409,7 @@ export class MechanicalSimulationEngine {
             next.ratioToSource = curr.ratioToSource;
             next.stageDepth = curr.stageDepth;
             next.sourceMotorUid = curr.sourceMotorUid;
+            parentOf.set(next.uid, curr.uid);
             drivenOrder.push({
               parent: curr,
               child: next,
@@ -437,6 +440,7 @@ export class MechanicalSimulationEngine {
             ratio: stageRatio,
           });
 
+          const pairKey = curr.uid < next.uid ? `${curr.uid}|${next.uid}` : `${next.uid}|${curr.uid}`;
           const expectedOmega = (match.sameDirection ? 1 : -1) * curr.omega * stageRatio;
 
           if (!next.powered && curr.powered) {
@@ -446,6 +450,8 @@ export class MechanicalSimulationEngine {
             next.ratioToSource = curr.ratioToSource * stageRatio;
             next.stageDepth = curr.stageDepth + 1;
             next.sourceMotorUid = curr.sourceMotorUid;
+            parentOf.set(next.uid, curr.uid);
+            visitedEdgePairs.add(pairKey);
             drivenOrder.push({
               parent: curr,
               child: next,
@@ -454,9 +460,20 @@ export class MechanicalSimulationEngine {
               tChild: match.tB,
             });
             queue.push(next);
-          } else if (next.powered && Math.abs(next.omega - expectedOmega) > 0.45) {
-            // Triangular gear lock / conflicting ratio loop detected!
-            hasJam = true;
+          } else if (
+            next.powered &&
+            curr.powered &&
+            !visitedEdgePairs.has(pairKey) &&
+            parentOf.get(curr.uid) !== next.uid &&
+            parentOf.get(next.uid) !== curr.uid
+          ) {
+            visitedEdgePairs.add(pairKey);
+            // Only flag a true mechanical jam when a closed multi-gear loop (e.g. triangle A-B-C-A)
+            // forces opposite rotation directions on the same gear!
+            const oppositeDirConflict = Math.sign(next.omega) !== Math.sign(expectedOmega);
+            if (oppositeDirConflict && Math.abs(next.omega) > 0.5 && Math.abs(expectedOmega) > 0.5) {
+              hasJam = true;
+            }
           }
         }
       }
