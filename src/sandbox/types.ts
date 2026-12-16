@@ -132,8 +132,6 @@ export interface PlacedComponent {
   strokeStage?: 'INTAKE' | 'COMPRESSION' | 'POWER' | 'EXHAUST';
   /** Instantaneous flash intensity (0..1) on combustion ignition */
   ignitionFlash: number;
-  /** Animated assembly drop-in progress (0..1) */
-  spawnAnim: number;
 }
 
 export interface TransmissionLink {

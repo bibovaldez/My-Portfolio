@@ -108,6 +108,7 @@ export class MechanicalWorkshop3D {
   private ro: ResizeObserver | null = null;
   private io: IntersectionObserver | null = null;
   public isVisible = true;
+  private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private disposed = false;
 
   constructor(canvas: HTMLCanvasElement, viewportEl: HTMLElement, callbacks: WorkshopCallbacks) {
@@ -175,14 +176,14 @@ export class MechanicalWorkshop3D {
     r.setClearColor(0x14171a, 1);
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile() ? 1.35 : 1.85));
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.12;
+    r.toneMappingExposure = 1.02;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const pmrem = new THREE.PMREMGenerator(r);
     const room = new RoomEnvironment();
-    this.envRT = pmrem.fromScene(room, 0.04);
+    this.envRT = pmrem.fromScene(room, 0.11);
     room.dispose();
     pmrem.dispose();
 
@@ -191,9 +192,9 @@ export class MechanicalWorkshop3D {
     this.scene.fog = new THREE.Fog(0x15181c, 11, 24);
 
     // Three-point studio industrial lighting with crisp shadow casting
-    this.scene.add(new THREE.HemisphereLight(0xeef2f7, 0x171a1d, 0.72));
+    this.scene.add(new THREE.HemisphereLight(0xe2e6e5, 0x303438, 0.57));
 
-    const keyLight = new THREE.DirectionalLight(0xfffaf2, 2.25);
+    const keyLight = new THREE.DirectionalLight(0xf8f2e9, 2.0);
     keyLight.position.set(4.5, 6.8, 5.5);
     keyLight.castShadow = true;
     const mapRes = this.isMobile() ? 512 : 1024;
@@ -207,11 +208,11 @@ export class MechanicalWorkshop3D {
     keyLight.shadow.bias = -0.0008;
     this.scene.add(keyLight);
 
-    const blueRim = new THREE.DirectionalLight(0x347cf0, 1.1);
-    blueRim.position.set(-5.5, 3.2, -3.5);
-    this.scene.add(blueRim);
+    const rim = new THREE.DirectionalLight(0xe2e8ec, 0.76);
+    rim.position.set(-5.5, 3.2, -3.5);
+    this.scene.add(rim);
 
-    const warmFill = new THREE.DirectionalLight(0xff4b1f, 0.68);
+    const warmFill = new THREE.DirectionalLight(0xd9cebf, 0.42);
     warmFill.position.set(4.8, 1.2, -2.5);
     this.scene.add(warmFill);
 
@@ -228,10 +229,10 @@ export class MechanicalWorkshop3D {
     this.sparkGeo.setAttribute('position', new THREE.BufferAttribute(this.sparkPositions, 3));
     this.sparkGeo.setAttribute('color', new THREE.BufferAttribute(this.sparkColors, 3));
     const sparkMat = new THREE.PointsMaterial({
-      size: 0.085,
+      size: 0.054,
       vertexColors: true,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.72,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       sizeAttenuation: true,
@@ -300,7 +301,7 @@ export class MechanicalWorkshop3D {
     const tableMat = new THREE.MeshStandardMaterial({
       color: 0x1b1f24,
       metalness: 0.72,
-      roughness: 0.46,
+      roughness: 0.59,
       envMapIntensity: 0.75,
     });
     const tableSlab = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.12, 4.4), tableMat);
@@ -309,15 +310,17 @@ export class MechanicalWorkshop3D {
     benchGroup.add(tableSlab);
 
     // Subtle technical metric floor grid
-    const floorGrid = new THREE.GridHelper(11.4, 38, 0x3a4048, 0x262b31);
+    const floorGrid = new THREE.GridHelper(11.4, 28, 0x3a4048, 0x24282d);
     floorGrid.position.set(0, 0.003, 0.1);
+    floorGrid.material.transparent = true;
+    floorGrid.material.opacity = 0.52;
     benchGroup.add(floorGrid);
 
     // Vertical dark-steel T-slot mounting backplane at z = -0.68 so elevated shafts look physically anchored!
     const backWallMat = new THREE.MeshStandardMaterial({
       color: 0x171a1e,
       metalness: 0.65,
-      roughness: 0.55,
+      roughness: 0.67,
       envMapIntensity: 0.6,
     });
     const backWall = new THREE.Mesh(new THREE.BoxGeometry(11.2, 3.5, 0.08), backWallMat);
@@ -325,7 +328,7 @@ export class MechanicalWorkshop3D {
     backWall.receiveShadow = true;
     benchGroup.add(backWall);
 
-    const wallGrid = new THREE.GridHelper(10.8, 36, 0x303438, 0x202429);
+    const wallGrid = new THREE.GridHelper(10.8, 36, 0x262b2e, 0x1c2025);
     wallGrid.rotation.x = Math.PI / 2;
     wallGrid.position.set(0, 1.75, -0.695);
     benchGroup.add(wallGrid);
@@ -355,10 +358,14 @@ export class MechanicalWorkshop3D {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile() ? 1.35 : 1.85));
     this.renderer.setSize(w, h, false);
 
+    // Fit the whole starter assembly in portrait viewports while keeping zoom usable.
+    const minimumAspect = 1.4;
+    const fit = Math.max(1, minimumAspect / aspect);
     this.perspCam.aspect = aspect;
+    this.perspCam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(18)) * fit));
     this.perspCam.updateProjectionMatrix();
 
-    const frustumH = 3.6;
+    const frustumH = 3.6 * fit;
     this.orthoCam.left = (-frustumH * aspect) / 2;
     this.orthoCam.right = (frustumH * aspect) / 2;
     this.orthoCam.top = frustumH / 2;
@@ -379,21 +386,22 @@ export class MechanicalWorkshop3D {
   }
 
   public resetCamera(): void {
-    gsap.to(this.activeCam.position, {
-      x: 0,
-      y: 1.48,
-      z: 6.25,
-      duration: 0.5,
-      ease: 'expo.out',
-    });
-    gsap.to(this.orbit.target, {
-      x: 0,
-      y: 1.15,
-      z: 0,
-      duration: 0.5,
-      ease: 'expo.out',
-      onUpdate: () => this.orbit.update(),
-    });
+    this.moveCamera(new THREE.Vector3(0, 1.48, 6.25), new THREE.Vector3(0, 1.15, 0));
+  }
+
+  private moveCamera(position: THREE.Vector3, target: THREE.Vector3): void {
+    gsap.killTweensOf([this.activeCam.position, this.orbit.target]);
+    if (this.reducedMotion.matches) {
+      this.activeCam.position.copy(position);
+      this.orbit.target.copy(target);
+      this.orbit.update();
+      return;
+    }
+
+    const duration = 0.48;
+    const ease = 'expo.out';
+    gsap.to(this.activeCam.position, { x: position.x, y: position.y, z: position.z, duration, ease });
+    gsap.to(this.orbit.target, { x: target.x, y: target.y, z: target.z, duration, ease });
   }
 
   public spawnSparks(
@@ -405,6 +413,7 @@ export class MechanicalWorkshop3D {
     dirX = 0,
     dirY = 1
   ): void {
+    if (this.reducedMotion.matches) return;
     let spawned = 0;
     for (let i = 0; i < this.MAX_SPARKS && spawned < count; i++) {
       const s = this.sparks[i];
@@ -443,21 +452,10 @@ export class MechanicalWorkshop3D {
       this.resetCamera();
       return;
     }
-    gsap.to(this.orbit.target, {
-      x: part.x,
-      y: part.y,
-      z: part.z,
-      duration: 0.5,
-      ease: 'expo.out',
-      onUpdate: () => this.orbit.update(),
-    });
-    gsap.to(this.activeCam.position, {
-      x: part.x + 0.65,
-      y: part.y + 0.55,
-      z: part.z + 3.1,
-      duration: 0.55,
-      ease: 'expo.out',
-    });
+    this.moveCamera(
+      new THREE.Vector3(part.x + 0.65, part.y + 0.55, part.z + 3.1),
+      new THREE.Vector3(part.x, part.y, part.z)
+    );
   }
 
   public setTool(tool: ManipulationTool, parts: PlacedComponent[]): void {
@@ -955,12 +953,9 @@ export class MechanicalWorkshop3D {
           : 0;
 
       if (!(this.gizmo.dragging && this.selectedUid === p.uid)) {
-        const dropY = (1 - p.spawnAnim) * 0.65;
-        rNode.group.position.set(p.x, p.y + dropY, p.z + explodeZ);
+        rNode.group.position.set(p.x, p.y, p.z + explodeZ);
         rNode.group.rotation.set(p.rotX, p.rotY, p.rotZ);
       }
-      const scaleAnim = 0.35 + 0.65 * p.spawnAnim;
-      rNode.group.scale.setScalar(scaleAnim);
 
       if (Math.abs(explodeZ) > 0.04) {
         const lineGeo = new THREE.BufferGeometry().setFromPoints([
@@ -1036,7 +1031,7 @@ export class MechanicalWorkshop3D {
         if (p.ignitionFlash > 0.05) {
           h.chamberGlowMat.color.setHex(0xff4b1f);
           h.chamberGlowMat.emissive.setHex(0xff4b1f);
-          h.chamberGlowMat.emissiveIntensity = 0.3 + p.ignitionFlash * 2.4;
+          h.chamberGlowMat.emissiveIntensity = 0.3 + p.ignitionFlash * (this.reducedMotion.matches ? 0 : 0.85);
         } else if (p.strokeStage === 'INTAKE') {
           h.chamberGlowMat.color.setHex(0x347cf0);
           h.chamberGlowMat.emissive.setHex(0x347cf0);

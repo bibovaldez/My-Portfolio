@@ -64,19 +64,19 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
   stageEl.innerHTML = `
     <div class="sbx-shell" id="sbx-shell">
       <!-- 1. TOP CONTROL DASHBOARD -->
-      <header class="sbx-topbar" role="region" aria-label="3D Mechanical Engineering Telemetry and Controls">
+      <header class="sbx-topbar" role="region" aria-label="Simulation controls and readouts">
         <div class="sbx-status-cluster">
-          <button type="button" class="sbx-mobile-lib-toggle" id="sbx-lib-toggle" aria-label="Toggle Parts Library">
-            + PARTS
+          <button type="button" class="sbx-mobile-lib-toggle" id="sbx-lib-toggle" aria-controls="sbx-left-panel" aria-expanded="false">
+            Parts
           </button>
-          <span class="sbx-led is-on" id="sbx-power-led" aria-hidden="true"></span>
-          <span class="sbx-power-badge" id="sbx-power-text">POWERED</span>
+          <span class="sbx-led" id="sbx-power-led" aria-hidden="true"></span>
+          <span class="sbx-power-badge" id="sbx-power-text">Stopped</span>
           <div class="sbx-metrics-strip">
-            <span class="sbx-metric">RATIO <strong id="sbx-cur-ratio">1.00×</strong></span>
-            <span class="sbx-metric">PEAK <strong id="sbx-peak-ratio">1.33×</strong></span>
-            <span class="sbx-metric">PRESSURE <strong id="sbx-psi">142 PSI</strong></span>
-            <span class="sbx-metric">POWER <strong id="sbx-watts">320 W</strong></span>
-            <span class="sbx-metric">ACTIVE <strong id="sbx-active-nodes">5/6</strong></span>
+            <span class="sbx-metric">RATIO <strong id="sbx-cur-ratio">0.00×</strong></span>
+            <span class="sbx-metric">PEAK <strong id="sbx-peak-ratio">0.00×</strong></span>
+            <span class="sbx-metric">PRESSURE <strong id="sbx-psi">0 PSI</strong></span>
+            <span class="sbx-metric">POWER <strong id="sbx-watts">0 W</strong></span>
+            <span class="sbx-metric">ACTIVE <strong id="sbx-active-nodes">0/0</strong></span>
           </div>
         </div>
 
@@ -87,17 +87,17 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
             <strong id="sbx-rpm-readout">120 RPM</strong>
           </label>
 
-          <button type="button" class="sbx-btn sbx-btn-run is-running" id="sbx-startstop-btn" title="Start or Stop Prime Movers">
-            STOP
+          <button type="button" class="sbx-btn sbx-btn-run" id="sbx-startstop-btn" title="Start or stop the motor">
+            Start
           </button>
-          <button type="button" class="sbx-btn sbx-btn-orange" id="sbx-autobuild-btn" title="Sequentially construct complete 10-part industrial rig">
-            AUTO-BUILD RIG
+          <button type="button" class="sbx-btn sbx-btn-orange" id="sbx-autobuild-btn" title="Build a sample assembly">
+            Auto-build
           </button>
           <button type="button" class="sbx-btn" id="sbx-reset-btn" title="Reset workshop to starter assembly">
             RESET
           </button>
-          <button type="button" class="sbx-mobile-insp-toggle" id="sbx-insp-toggle" aria-label="Toggle Inspector">
-            INSPECT
+          <button type="button" class="sbx-mobile-insp-toggle" id="sbx-insp-toggle" aria-controls="sbx-right-panel" aria-expanded="false">
+            Inspect
           </button>
         </div>
       </header>
@@ -107,7 +107,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
         <!-- LEFT SIDEBAR: SEARCHABLE 60-COMPONENT LIBRARY -->
         <aside class="sbx-left-panel" id="sbx-left-panel" aria-label="Mechanical Component Library">
           <div class="sbx-panel-head">
-            <span class="sbx-panel-title">COMPONENT LIBRARY (60)</span>
+            <span class="sbx-panel-title">Parts library</span>
             <input
               type="search"
               id="sbx-search"
@@ -115,17 +115,17 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
               placeholder="Search gears, UR, piston, belt..."
               aria-label="Search mechanical components"
             />
-            <div class="sbx-cat-tabs" id="sbx-cat-tabs" role="tablist" aria-label="Component categories"></div>
+            <div class="sbx-cat-tabs" id="sbx-cat-tabs" role="group" aria-label="Component categories"></div>
           </div>
           <div class="sbx-catalog-list" id="sbx-catalog-list"></div>
         </aside>
 
         <!-- CENTER: INTERACTIVE 3D THREE.JS MECHANICAL WORKSPACE -->
         <div class="sbx-viewport" id="sbx-viewport">
-          <canvas id="footer-physics-canvas" aria-label="3D Mechanical Engineering Sandbox Workspace"></canvas>
+          <canvas id="footer-physics-canvas" tabindex="0" aria-label="3D mechanical sandbox workspace" aria-describedby="sbx-hint-pill"></canvas>
 
           <!-- Floating Top-Center Semi-3D CAD Toolbar -->
-          <div class="sbx-cad-toolbar" role="toolbar" aria-label="Semi-3D manipulation and camera tools">
+          <div class="sbx-cad-toolbar" role="group" aria-label="Workspace tools">
             <button type="button" class="sbx-tool-btn is-active" data-tool="select" title="Select & Magnetic Semi-3D Drag">Drag</button>
             <button type="button" class="sbx-tool-btn" data-tool="link" id="sbx-link-tool-btn" title="Connect Timing Belt or Chain">Link Belt</button>
             <span class="sbx-tool-sep"></span>
@@ -143,11 +143,11 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
 
           <!-- Live Connection & Blueprint Placement Hint Pill -->
           <div class="sbx-hint-pill" id="sbx-hint-pill">
-            Semi-3D Bench: Drag gears to mesh · Right-click any item to remove · Shift-drag hub for coaxial shaft
+            Drag parts to mesh gears. Use the toolbar to link, rotate, or remove parts.
           </div>
 
           <!-- Subtle Achievement Unlocked Toast -->
-          <div class="sbx-achievement-toast" id="sbx-ach-toast" hidden></div>
+          <div class="sbx-achievement-toast" id="sbx-ach-toast" role="status" hidden></div>
 
           <!-- Expandable Multi-Bus Audio Mixer Popover -->
           <div class="sbx-audio-popover" id="sbx-audio-popover" hidden role="dialog" aria-label="Mechanical Audio Mixer">
@@ -172,7 +172,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
           <div class="sbx-right-tabs">
             <button type="button" class="sbx-rtab is-active" data-rtab="inspect">Inspector</button>
             <button type="button" class="sbx-rtab" data-rtab="perf">Monitor</button>
-            <button type="button" class="sbx-rtab" data-rtab="challenges">Challenges (7)</button>
+            <button type="button" class="sbx-rtab" data-rtab="challenges">Challenges</button>
           </div>
           <div class="sbx-right-body" id="sbx-right-body"></div>
         </aside>
@@ -181,21 +181,21 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
       <!-- 3. BOTTOM STATUS, MODE, CHALLENGE PROGRESS & AUDIO BAR -->
       <footer class="sbx-bottombar">
         <div class="sbx-mode-pills" role="group" aria-label="Sandbox game modes">
-          <button type="button" class="sbx-mode-btn is-active" data-mode="sandbox">SANDBOX MODE</button>
-          <button type="button" class="sbx-mode-btn" data-mode="challenge">CHALLENGE MODE</button>
+          <button type="button" class="sbx-mode-btn is-active" data-mode="sandbox">Sandbox</button>
+          <button type="button" class="sbx-mode-btn" data-mode="challenge">Challenge</button>
         </div>
 
         <div class="sbx-challenge-strip" id="sbx-challenge-strip">
-          <span class="sbx-ch-label" id="sbx-bottom-summary">SIMULATED ESTIMATE · 3 STAGES · 100% SYNCHRONIZED KINEMATICS</span>
+          <span class="sbx-ch-label" id="sbx-bottom-summary">Simulated estimates</span>
         </div>
 
         <div class="sbx-audio-controls">
           <span class="sbx-ach-counter" id="sbx-ach-counter" title="Unlocked engineering milestones">★ 0/7</span>
           <button type="button" class="sbx-btn" id="sbx-sound-toggle" aria-pressed="true">
-            🔊 SOUND ON
+            Sound on
           </button>
-          <button type="button" class="sbx-btn" id="sbx-mixer-btn" aria-expanded="false">
-            MIXER ⚙
+          <button type="button" class="sbx-btn" id="sbx-mixer-btn" aria-expanded="false" aria-controls="sbx-audio-popover">
+            Mixer
           </button>
         </div>
       </footer>
@@ -204,8 +204,13 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
 
   const canvas = stageEl.querySelector('#footer-physics-canvas') as HTMLCanvasElement;
   const viewportEl = stageEl.querySelector('#sbx-viewport') as HTMLElement;
+  canvas.addEventListener('pointerdown', () => canvas.focus({ preventScroll: true }));
 
   const sim = new MechanicalSimulationEngine();
+  sim.isRunning = false;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const compact = window.matchMedia('(max-width: 1010px)');
+  const touchPointer = window.matchMedia('(pointer: coarse)');
   const audio = new MechanicalAudioEngine();
   const history = new UndoRedoHistory();
 
@@ -273,7 +278,6 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
         connectedUids: [],
         clutchEngaged: true,
         ignitionFlash: 0,
-        spawnAnim: 0,
       };
       parts.push(newPart);
       workshop.selectedUid = newPart.uid;
@@ -344,11 +348,16 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
       btn.className = `sbx-cat-tab${cat.id === activeCategory ? ' is-active' : ''}`;
       btn.textContent = cat.shortLabel;
       btn.title = cat.label;
+      btn.setAttribute('aria-label', cat.label);
+      btn.setAttribute('aria-pressed', String(cat.id === activeCategory));
       btn.addEventListener('click', () => {
         audio.unlockFromUserGesture();
         audio.playInteraction('select');
         activeCategory = cat.id;
-        renderCategoryTabs();
+        catTabsEl.querySelectorAll('button').forEach((tab) => {
+          tab.classList.toggle('is-active', tab === btn);
+          tab.setAttribute('aria-pressed', String(tab === btn));
+        });
         renderCatalogItems();
       });
       catTabsEl.appendChild(btn);
@@ -366,7 +375,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     });
   }
 
-  function armCatalogComponent(def: ComponentDefinition): void {
+  function armCatalogComponent(def: ComponentDefinition, keyboard: boolean): void {
     audio.unlockFromUserGesture();
     audio.playInteraction('select');
 
@@ -374,13 +383,14 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
       workshop.setPlacingPart(null);
       workshop.pendingLinkKind = def.linkToolKind;
       setActiveTool('link');
-      setHint(`LINK MODE (${def.shortName}): Click first pulley/sprocket, then click second pulley/sprocket.`);
+      setHint(`Select two pulleys or sprockets to connect with ${def.shortName}.`);
+      if (compact.matches) setDrawer(null, libraryToggle);
       syncCatalogSelectionHighlight();
       return;
     }
 
     // On compact mobile touchscreens, spawn directly into nearest open/meshed slot so user doesn't fight hover!
-    if (window.innerWidth <= 768) {
+    if (keyboard || touchPointer.matches) {
       history.record(parts, links);
       const anchor = parts[parts.length - 1] ?? { x: 0, y: 1.1, z: 0 };
       const snap = compute3DSnap(def, { x: anchor.x + 0.65, y: anchor.y, z: 0 }, parts, null, false);
@@ -406,12 +416,12 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
         connectedUids: [],
         clutchEngaged: true,
         ignitionFlash: 0,
-        spawnAnim: 0,
       };
       parts.push(p);
       workshop.selectedUid = p.uid;
       audio.playInteraction(snap.snappedToUid ? 'connect-gear' : 'place');
-      stageEl.querySelector('#sbx-left-panel')?.classList.remove('is-open');
+      if (compact.matches) setDrawer(null, libraryToggle);
+      setHint(`Placed ${def.shortName}. Drag it to adjust its position.`);
       renderRightPanel();
       return;
     }
@@ -422,7 +432,8 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     } else {
       setActiveTool('select');
       workshop.setPlacingPart(def.id);
-      setHint(`PLACING ${def.name.toUpperCase()}: Move cursor into 3D bench to snap & click (Shift+Click to place multiple).`);
+      setHint(`Click in the workspace to place ${def.shortName}. Hold Shift to place more than one.`);
+      if (compact.matches) setDrawer(null, libraryToggle);
     }
     syncCatalogSelectionHighlight();
   }
@@ -466,7 +477,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
         <span class="sbx-part-badge">${specBadge}</span>
       `;
 
-      card.addEventListener('click', () => armCatalogComponent(def));
+      card.addEventListener('click', (event) => armCatalogComponent(def, event.detail === 0));
       card.addEventListener('dragstart', (ev) => {
         audio.unlockFromUserGesture();
         ev.dataTransfer?.setData('text/plain', def.id);
@@ -513,10 +524,10 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
       rightBodyEl.innerHTML = `
         <div class="sbx-inspect-card">
           <div class="sbx-inspect-header">
-            <span class="sbx-inspect-cat">${def.category.toUpperCase()} // ${def.subType.toUpperCase()}</span>
+            <span class="sbx-inspect-cat">${def.category} &middot; ${def.subType}</span>
             <h4 class="sbx-inspect-name">${sel.label}</h4>
             <span class="sbx-inspect-power ${sel.powered ? 'is-powered' : ''}">
-              ${sel.powered ? '● RECEIVING POWER' : '○ UNPOWERED / IDLE'}
+              ${sel.powered ? 'Powered' : 'Unpowered'}
             </span>
           </div>
 
@@ -526,7 +537,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
             <div><dt>Material</dt><dd>${def.materialLabel}</dd></div>
             <div><dt>Gear Teeth</dt><dd>${def.innerTeeth ? `${def.teeth}T Outer / ${def.innerTeeth}T Step` : def.teeth > 0 ? `${def.teeth} Teeth` : 'Non-Toothed'}</dd></div>
             <div><dt>Shaft Speed</dt><dd>${Math.round(sel.rpm)} RPM (${sel.rpm >= 0 ? 'CCW' : 'CW'})</dd></div>
-            <div><dt>Ratio to Motor</dt><dd>${sel.powered ? `${sel.ratioToSource.toFixed(2)}× (1 : ${(1 / Math.max(0.01, sel.ratioToSource)).toFixed(2)})` : '—'}</dd></div>
+            <div><dt>Ratio to Motor</dt><dd>${sel.powered ? `${sel.ratioToSource.toFixed(2)}× (1 : ${(1 / Math.max(0.01, sel.ratioToSource)).toFixed(2)})` : 'n/a'}</dd></div>
             <div><dt>3D Coordinates</dt><dd>X ${sel.x.toFixed(2)} · Y ${sel.y.toFixed(2)} · Z ${sel.z.toFixed(2)}</dd></div>
             ${sel.strokeStage ? `<div><dt>4-Stroke Cycle</dt><dd class="sbx-stroke-tag">${sel.strokeStage}</dd></div>` : ''}
           </dl>
@@ -553,7 +564,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
 
           <div class="sbx-conn-box">
             <span class="sbx-conn-label">CONNECTED COMPONENTS (${connectedNames.length})</span>
-            <p class="sbx-conn-list">${connectedNames.length > 0 ? connectedNames.join(' · ') : 'None — drag closer to mesh teeth or link a belt/chain.'}</p>
+            <p class="sbx-conn-list">${connectedNames.length > 0 ? connectedNames.join(' · ') : 'No connections. Move parts together to mesh gears, or use a belt or chain.'}</p>
           </div>
 
           <p class="sbx-inspect-desc">${def.description}</p>
@@ -623,17 +634,17 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
           const done = completedChallenges.has(ch.id) || res.completed;
           const isSelected = idx === activeChallengeIdx;
           return `
-            <div class="sbx-ch-card ${done ? 'is-complete' : ''} ${isSelected ? 'is-selected' : ''}" data-ch-idx="${idx}">
-              <div class="sbx-ch-top">
+            <button type="button" class="sbx-ch-card ${done ? 'is-complete' : ''} ${isSelected ? 'is-selected' : ''}" data-ch-idx="${idx}" aria-pressed="${isSelected}">
+              <span class="sbx-ch-top">
                 <span class="sbx-ch-code">${ch.code}</span>
-                <span class="sbx-ch-badge">${done ? '✓ VERIFIED' : `${res.progressPct}%`}</span>
-              </div>
-              <h5 class="sbx-ch-title">${ch.title}</h5>
-              <p class="sbx-ch-obj">${ch.objective}</p>
-              <p class="sbx-ch-hint">Tip: ${ch.requiredHint}</p>
-              <div class="sbx-ch-bar"><span style="width:${done ? 100 : res.progressPct}%"></span></div>
+                <span class="sbx-ch-badge">${done ? 'Complete' : `${res.progressPct}%`}</span>
+              </span>
+              <span class="sbx-ch-title">${ch.title}</span>
+              <span class="sbx-ch-obj">${ch.objective}</span>
+              <span class="sbx-ch-hint">Tip: ${ch.requiredHint}</span>
+              <span class="sbx-ch-bar"><span style="width:${done ? 100 : res.progressPct}%"></span></span>
               <span class="sbx-ch-status">${res.statusText}</span>
-            </div>
+            </button>
           `;
         }).join('')}
       </div>
@@ -644,8 +655,24 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
         activeChallengeIdx = Number(el.dataset.chIdx || 0);
         activeGameMode = 'challenge';
         syncModeButtons();
-        renderRightPanel();
+        updateChallengeCards();
       });
+    });
+  }
+
+  function updateChallengeCards(): void {
+    rightBodyEl.querySelectorAll<HTMLButtonElement>('[data-ch-idx]').forEach((button) => {
+      const index = Number(button.dataset.chIdx);
+      const challenge = ENGINEERING_CHALLENGES[index];
+      const result = challenge.evaluate(parts, links, latestMeshes, latestTelemetry);
+      const complete = completedChallenges.has(challenge.id) || result.completed;
+      const selected = index === activeChallengeIdx;
+      button.classList.toggle('is-complete', complete);
+      button.classList.toggle('is-selected', selected);
+      button.setAttribute('aria-pressed', String(selected));
+      button.querySelector('.sbx-ch-badge')!.textContent = complete ? 'Complete' : `${result.progressPct}%`;
+      button.querySelector('.sbx-ch-status')!.textContent = result.statusText;
+      button.querySelector<HTMLElement>('.sbx-ch-bar > span')!.style.width = `${complete ? 100 : result.progressPct}%`;
     });
   }
 
@@ -721,7 +748,6 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
       y: snap.y,
       z: snap.z,
       connectedUids: [],
-      spawnAnim: 0,
     };
     parts.push(copy);
     workshop.selectedUid = copy.uid;
@@ -749,11 +775,19 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     sim.isRunning = true;
     syncRunButton();
     workshop.resetCamera();
-    setHint('AUTO-BUILD RIG: Sequentially assembling 10-stage industrial powertrain...');
+    if (reducedMotion.matches) {
+      parts = blueprint.parts;
+      links = blueprint.links;
+      workshop.selectedUid = parts.at(-1)?.uid ?? null;
+      setHint('Sample assembly ready.');
+      renderRightPanel();
+      return;
+    }
+
+    setHint('Building the sample assembly...');
 
     blueprint.parts.forEach((part, index) => {
       const tid = window.setTimeout(() => {
-        part.spawnAnim = 0;
         parts.push(part);
         workshop.selectedUid = part.uid;
         audio.playInteraction(index === 0 ? 'place' : 'connect-gear');
@@ -762,7 +796,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
         if (index === blueprint.parts.length - 1) {
           links = blueprint.links;
           audio.playInteraction('connect-chain');
-          setHint('AUTO-BUILD COMPLETE: 1.5kW Motor → Planetary + Compound + Flywheel → Belt → Chain → 4-Stroke Piston + 1.2kW Generator + Turbo!');
+          setHint('Sample assembly ready.');
           renderRightPanel();
         }
       }, index * 125);
@@ -781,7 +815,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
 
   const startStopBtn = stageEl.querySelector('#sbx-startstop-btn') as HTMLButtonElement;
   function syncRunButton(): void {
-    startStopBtn.textContent = sim.isRunning ? 'STOP' : 'START';
+    startStopBtn.textContent = sim.isRunning ? 'Stop' : 'Start';
     startStopBtn.classList.toggle('is-running', sim.isRunning);
   }
 
@@ -801,7 +835,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     const fresh = buildStarterAssembly();
     parts = fresh.parts;
     links = fresh.links;
-    sim.isRunning = true;
+    sim.isRunning = false;
     sim.targetMotorRpm = 120;
     rpmSlider.value = '120';
     rpmReadout.textContent = '120 RPM';
@@ -811,7 +845,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     stageEl.querySelector('#sbx-explode-btn')?.classList.remove('is-active');
     workshop.resetCamera();
     audio.playInteraction('motor-stop');
-    setHint('Workshop reset to calibrated starter assembly.');
+    setHint('Starter assembly restored.');
     renderRightPanel();
   });
 
@@ -897,23 +931,44 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     );
   });
 
-  // Mobile drawer toggles
-  const leftPanelEl = stageEl.querySelector('#sbx-left-panel');
-  const rightPanelEl = stageEl.querySelector('#sbx-right-panel');
-  stageEl.querySelector('#sbx-lib-toggle')?.addEventListener('click', () => {
-    leftPanelEl?.classList.toggle('is-open');
-    rightPanelEl?.classList.remove('is-open');
-  });
-  stageEl.querySelector('#sbx-insp-toggle')?.addEventListener('click', () => {
-    rightPanelEl?.classList.toggle('is-open');
-    leftPanelEl?.classList.remove('is-open');
-  });
+  const library = stageEl.querySelector<HTMLElement>('#sbx-left-panel')!;
+  const inspector = stageEl.querySelector<HTMLElement>('#sbx-right-panel')!;
+  const libraryToggle = stageEl.querySelector<HTMLButtonElement>('#sbx-lib-toggle')!;
+  const inspectorToggle = stageEl.querySelector<HTMLButtonElement>('#sbx-insp-toggle')!;
+  let drawer: 'library' | 'inspector' | null = null;
+
+  function setDrawer(next: typeof drawer, focusAfterClose?: HTMLElement): void {
+    drawer = next;
+    library.classList.toggle('is-open', next === 'library');
+    inspector.classList.toggle('is-open', next === 'inspector');
+    libraryToggle.setAttribute('aria-expanded', String(next === 'library'));
+    inspectorToggle.setAttribute('aria-expanded', String(next === 'inspector'));
+
+    if (next === 'library') {
+      const initialControl = touchPointer.matches ? library.querySelector<HTMLElement>('.sbx-cat-tab.is-active') : searchInput;
+      initialControl?.focus({ preventScroll: true });
+    } else if (next === 'inspector') {
+      inspector.querySelector<HTMLElement>('.sbx-rtab.is-active')?.focus({ preventScroll: true });
+    } else {
+      focusAfterClose?.focus({ preventScroll: true });
+    }
+  }
+
+  libraryToggle.addEventListener('click', () => setDrawer(drawer === 'library' ? null : 'library'));
+  inspectorToggle.addEventListener('click', () => setDrawer(drawer === 'inspector' ? null : 'inspector'));
+  const onDrawerBreakpoint = () => setDrawer(null);
+  compact.addEventListener('change', onDrawerBreakpoint);
 
   // Game Mode Pills
   const modeBtns = Array.from(stageEl.querySelectorAll<HTMLButtonElement>('.sbx-mode-btn'));
   function syncModeButtons(): void {
-    modeBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.mode === activeGameMode));
+    modeBtns.forEach((button) => {
+      const selected = button.dataset.mode === activeGameMode;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
   }
+  syncModeButtons();
   modeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       audio.unlockFromUserGesture();
@@ -926,6 +981,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
           .querySelectorAll<HTMLElement>('.sbx-rtab')
           .forEach((t) => t.classList.toggle('is-active', t.dataset.rtab === 'challenges'));
         renderRightPanel();
+        if (compact.matches) setDrawer('inspector');
       }
     });
   });
@@ -939,7 +995,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     const nextMuted = !audio.settings.muted;
     if (!nextMuted) audio.unlockFromUserGesture();
     audio.updateSettings({ muted: nextMuted });
-    soundToggleBtn.textContent = nextMuted ? '🔇 MUTED' : '🔊 SOUND ON';
+    soundToggleBtn.textContent = nextMuted ? 'Sound off' : 'Sound on';
     soundToggleBtn.setAttribute('aria-pressed', String(!nextMuted));
   });
 
@@ -965,14 +1021,22 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
 
   // Keyboard shortcuts when interacting with sandbox
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!workshop.isVisible) return;
+    if (!workshop.isVisible || !stageEl.contains(e.target as Node)) return;
+    if (e.key === 'Escape' && drawer) {
+      setDrawer(null, drawer === 'library' ? libraryToggle : inspectorToggle);
+      return;
+    }
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
     if (e.key === 'Escape') {
       workshop.setPlacingPart(null);
       if (workshop.currentTool === 'link') setActiveTool('select');
-      mixerPopover.hidden = true;
+      if (!mixerPopover.hidden) {
+        mixerPopover.hidden = true;
+        mixerBtn.setAttribute('aria-expanded', 'false');
+        mixerBtn.focus();
+      }
       syncCatalogSelectionHighlight();
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       deleteSelectedPart();
@@ -1001,7 +1065,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
       workshop.rotatePlacementPreview();
     }
   };
-  window.addEventListener('keydown', onKeyDown);
+  stageEl.addEventListener('keydown', onKeyDown);
 
   // ===========================================================================
   // LIVE SIMULATION, TELEMETRY, CHALLENGE & ACHIEVEMENT LOOP
@@ -1020,7 +1084,11 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
   let toastTimer = 0;
   function showAchievementToast(title: string, detail: string): void {
     if (!achToastEl) return;
-    achToastEl.innerHTML = `<strong>★ ${title.toUpperCase()}</strong><span>${detail}</span>`;
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    const description = document.createElement('span');
+    description.textContent = detail;
+    achToastEl.replaceChildren(heading, description);
     achToastEl.hidden = false;
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => {
@@ -1070,7 +1138,7 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
       const t = latestTelemetry;
       powerLedEl.classList.toggle('is-on', t.isRunning);
       powerLedEl.classList.toggle('is-jam', t.hasJam);
-      powerTextEl.textContent = t.hasJam ? 'JAMMED' : t.isRunning ? 'POWERED' : 'OFF';
+      powerTextEl.textContent = t.hasJam ? 'Jammed' : t.isRunning ? 'Running' : 'Stopped';
       curRatioEl.textContent = `${t.currentRatio.toFixed(2)}×`;
       peakRatioEl.textContent = `${t.peakRatio.toFixed(2)}×`;
       psiEl.textContent = `${t.psiPressure} PSI`;
@@ -1098,23 +1166,30 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
           showAchievementToast(`${activeCh.code} COMPLETE`, activeCh.title);
         }
         if (activeGameMode === 'challenge') {
-          bottomSummaryEl.textContent = `${activeCh.code}: ${activeCh.title.toUpperCase()} — ${evalRes.statusText.toUpperCase()}`;
+          bottomSummaryEl.textContent = `${activeCh.code}: ${activeCh.title.toUpperCase()} \u00b7 ${evalRes.statusText}`;
         } else {
           bottomSummaryEl.textContent = `SIMULATED ESTIMATE · ${t.stagesCount} STAGES · ${t.estimatedTorqueNm} N·m TORQUE · ${t.motorLoadPct}% MOTOR LOAD`;
         }
       }
 
-      if (activeRightTab === 'perf' || activeRightTab === 'challenges') {
+      if (activeRightTab === 'perf') {
         renderRightPanel();
+      } else if (activeRightTab === 'challenges') {
+        updateChallengeCards();
       } else if (activeRightTab === 'inspect' && workshop.selectedUid) {
         // Lightly refresh live RPM & stroke readout inside Inspector without destroying button listeners
         const sel = parts.find((p) => p.uid === workshop.selectedUid);
+        const power = rightBodyEl.querySelector('.sbx-inspect-power');
+        if (sel && power) {
+          power.classList.toggle('is-powered', sel.powered);
+          power.textContent = sel.powered ? 'Powered' : 'Unpowered';
+        }
         const dds = rightBodyEl.querySelectorAll('dd');
-        if (sel && dds.length >= 6) {
+        if (sel && dds.length >= 7) {
           dds[4].textContent = `${Math.round(sel.rpm)} RPM (${sel.rpm >= 0 ? 'CCW' : 'CW'})`;
           dds[5].textContent = sel.powered
             ? `${sel.ratioToSource.toFixed(2)}× (1 : ${(1 / Math.max(0.01, sel.ratioToSource)).toFixed(2)})`
-            : '—';
+            : 'n/a';
           dds[6].textContent = `X ${sel.x.toFixed(2)} · Y ${sel.y.toFixed(2)} · Z ${sel.z.toFixed(2)}`;
           if (sel.strokeStage && dds[7]) dds[7].textContent = sel.strokeStage;
         }
@@ -1129,7 +1204,8 @@ export function initMechanicalSandbox3D(stageEl: HTMLElement): () => void {
     cancelAnimationFrame(rafId);
     clearAutoBuildTimers();
     window.clearTimeout(toastTimer);
-    window.removeEventListener('keydown', onKeyDown);
+    stageEl.removeEventListener('keydown', onKeyDown);
+    compact.removeEventListener('change', onDrawerBreakpoint);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     audio.dispose();
     workshop.dispose();

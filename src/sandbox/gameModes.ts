@@ -255,7 +255,6 @@ function makePart(
     connectedUids: [],
     clutchEngaged: true,
     ignitionFlash: 0,
-    spawnAnim: 0,
   };
 }
 
@@ -301,9 +300,6 @@ export function buildStarterAssembly(): { parts: PlacedComponent[]; links: Trans
     makePart('starter-piston', 'eng-gas-piston', '4-STROKE PISTON', x3, y3, 0),
     makePart('starter-dynamo', 'elec-dynamo', 'DC DYNAMO', x4, y4, 0),
   ];
-  parts.forEach((p) => {
-    p.spawnAnim = 1;
-  });
 
   const links: TransmissionLink[] = [
     {

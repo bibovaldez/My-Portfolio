@@ -1,56 +1,37 @@
-/* ==========================================================================
-   DESIGN TOKENS — INDUSTRIAL-TECH 4-TOKEN PALETTE & TYPOGRAPHY
-   ========================================================================== */
-
 :root {
-  /* Core 5-Token Luxury Industrial Palette */
-  --bg-dark: #171A1D;       /* Graphite */
-  --steel: #303438;         /* Steel */
-  --surface-light: #E9EAE7; /* Titanium */
-  --accent-primary: #FF4B1F;/* Signal Orange */
-  --accent-secondary: #347CF0; /* Electric Blue */
+  --bg-dark: #171A1D;
+  --steel: #303438;
+  --surface-light: #E9EAE7;
+  --accent-primary: #FF4B1F;
+  --accent-secondary: #347CF0;
 
-  /* Derived Neutrals (tinted strictly from Graphite, Steel & Titanium — zero #000/#fff) */
   --bg-deep: #111417;
   --bg-elevated: #1E2227;
   --bg-panel: #252A30;
-  --border-dark: rgba(233, 234, 231, 0.13);
-  --border-steel: rgba(48, 52, 56, 0.88);
-  --border-light: rgba(23, 26, 29, 0.15);
-  --text-on-dark: #E9EAE7;
-  --text-muted-dark: rgba(233, 234, 231, 0.74);
-  --text-on-light: #171A1D;
-  --text-muted-light: rgba(23, 26, 29, 0.72);
+  --border-dark: rgba(233, 234, 231, 0.19);
+  --border-light: rgba(23, 26, 29, 0.28);
+  --text-on-dark: var(--surface-light);
+  --text-muted-dark: #B7BBB9;
+  --text-on-light: var(--bg-dark);
 
-  /* Typography */
-  --font-display: 'Antonio', sans-serif;
-  --font-hero: 'Chakra Petch', sans-serif;
-  --font-script: 'Caveat', cursive;
+  --font-display: 'Antonio', 'Arial Narrow', sans-serif;
+  --font-hero: 'Chakra Petch', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --type-label: 0.75rem;
+  --type-small: 0.875rem;
+  --type-title: 1.25rem;
+  --type-lead: 1.5625rem;
+  --type-section: clamp(2.45rem, 5.6vw, 5.125rem);
 
-  /* Radii & Spacing */
-  --radius-hero: 22px;
-  --radius-card: 28px;
-  --radius-pill: 999px;
-  --radius-sm: 10px;
-  --nav-height: 84px;
-  --gutter: clamp(16px, 3vw, 40px);
+  --radius-sm: 2px;
+  --nav-height: 66px;
+  --gutter: clamp(16px, 5vw, 76px);
   --max-width: 1440px;
-
-  /* Precision Machined Shadows */
-  --shadow-hard-dark: 5px 5px 0 #111417;
-  --shadow-hard-titanium: 5px 5px 0 #E9EAE7;
-  --shadow-hard-orange: 5px 5px 0 #FF4B1F;
-
-  /* Motion (strong exponential ease-out curves — zero bounce overshoot) */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-spring: cubic-bezier(0.23, 1, 0.32, 1);
+  --section-space: clamp(54px, 8.8vw, 126px);
+  --ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
-/* Base Reset */
 *,
 *::before,
 *::after {
@@ -60,21 +41,12 @@
 }
 
 html {
-  background-color: var(--bg-dark);
+  background: var(--bg-dark);
   color: var(--text-on-dark);
   font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.59;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overflow-x: clip;
-}
-
-body {
-  background-color: var(--bg-dark);
-  color: var(--text-on-dark);
-  min-height: 100vh;
   overflow-x: clip;
 }
 
@@ -104,21 +76,23 @@ button {
   border: none;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 3px;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+.contact-bento :focus-visible {
+  outline-color: var(--text-on-light);
+}
+
+@media (max-width: 600px) {
+  :root {
+    --nav-height: 58px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -126,13 +100,11 @@ button {
     scroll-behavior: auto;
   }
 
-  /* Keep gentle opacity/color state feedback while disabling movement animations */
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-property: opacity, color, background-color, border-color !important;
-    transition-duration: 180ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

@@ -1,25 +1,7 @@
-export interface HeroSlide {
-  id: number;
-  src: string;
-  alt: string;
-  label: string;
-  caption: string;
-}
-
-export interface MarqueeTile {
-  label: string;
-  category: string;
-  icon: 'medspa' | 'shield' | 'funnel' | 'flow' | 'cloud' | 'web' | 'ai' | 'video';
-  tone: 'blue' | 'orange' | 'titanium';
-  phase: 'up' | 'down';
-}
-
 export interface ProjectCaseStudy {
   id: string;
   category: string;
   shortTitle: string;
-  badgeLine1: string;
-  badgeLine2: string;
   title: string;
   image: string;
   heroBackdrop: string;
@@ -39,36 +21,8 @@ export interface ServiceCardData {
   side: 'left' | 'right';
   title: string;
   description: string;
-  pills: Array<{
-    label: string;
-    tone: 'orange' | 'blue';
-    angle: number;
-  }>;
+  tools: string[];
 }
-
-export type ArchiveTile =
-  | {
-      kind: 'image';
-      id: string;
-      src: string;
-      alt: string;
-      caption: string;
-      tx: number;
-      ty: number;
-      rot: number;
-    }
-  | {
-      kind: 'credential';
-      id: string;
-      issuer: string;
-      title: string;
-      detail: string;
-      year: string;
-      accent: 'orange' | 'blue' | 'titanium';
-      tx: number;
-      ty: number;
-      rot: number;
-    };
 
 export const PROFILE = {
   fullName: 'John Rey E. Valdez Jr.',
@@ -81,58 +35,13 @@ export const PROFILE = {
   portrait: '/assets/portrait.jpg',
   location: 'PH · GLOBAL REMOTE',
   bioSentences: [
-    'IT professional and Virtual Executive Assistant with hands-on experience in workflow automation, system integration, and digital operations across Power Platform, GoHighLevel, and AI tools.',
-    'I build practical automations, manage team operations, and produce on-brand digital content that removes manual work and helps businesses grow efficiently.',
+    'I build workflows in Power Platform and GoHighLevel to route support tickets, track software licenses, and follow up with leads.',
+    'I also manage day-to-day operations and produce digital content as a Virtual Executive Assistant.',
   ],
 };
 
-export const HERO_SLIDES: HeroSlide[] = [
-  {
-    id: 1,
-    src: '/assets/hero-watch-graphite.jpg',
-    alt: 'Dark-graphite studio macro of an oversized precision mechanical timepiece',
-    label: '01 · WORKFLOW AUTOMATION',
-    caption: 'Aesthoria GHL & Netlify Funnel',
-  },
-  {
-    id: 2,
-    src: '/assets/real-hero-5.jpg',
-    alt: 'Multi-track post-production video timeline and automated media QA engine',
-    label: '02 · BUSINESS OPERATIONS',
-    caption: 'AI Video Production Pipeline',
-  },
-  {
-    id: 3,
-    src: '/assets/real-proj-3.jpg',
-    alt: 'Live telemetry and global ticket routing analytics display',
-    label: '03 · SYSTEMS INTEGRATION',
-    caption: 'Global Case Dispatcher System',
-  },
-  {
-    id: 4,
-    src: '/assets/real-hero-3.jpg',
-    alt: 'Software engineering workspace running enterprise license automation workflows',
-    label: '04 · EXECUTIVE OPERATIONS',
-    caption: 'Software License Management App',
-  },
-  {
-    id: 5,
-    src: '/assets/real-hero-4.jpg',
-    alt: 'Enterprise cloud server racks and structured patch cabling in a dark data center',
-    label: '05 · AI AGENT SYSTEMS',
-    caption: 'Teams Identity & AI Support Agent',
-  },
-];
-
-export const MARQUEE_TILES: MarqueeTile[] = [
-  { label: 'Aesthoria Med Spa', category: 'DIGITAL OPS & VEA', icon: 'medspa', tone: 'titanium', phase: 'up' },
-  { label: 'Trend Micro', category: 'GLOBAL SERVICE DESK', icon: 'shield', tone: 'orange', phase: 'down' },
-  { label: 'GoHighLevel', category: 'CRM & DM FUNNELS', icon: 'funnel', tone: 'blue', phase: 'up' },
-  { label: 'Power Platform', category: 'ENTERPRISE FLOWS', icon: 'flow', tone: 'titanium', phase: 'down' },
-  { label: 'Microsoft Azure', category: 'CLOUD & HYBRID AD', icon: 'cloud', tone: 'blue', phase: 'up' },
-  { label: 'Netlify', category: 'WEB & WEBHOOKS', icon: 'web', tone: 'orange', phase: 'down' },
-  { label: 'Claude Code', category: 'AI SKILLS & OPS', icon: 'ai', tone: 'titanium', phase: 'up' },
-  { label: 'HyperFrames', category: 'VIDEO PIPELINE', icon: 'video', tone: 'orange', phase: 'down' },
+export const PLATFORMS = [
+  'GoHighLevel', 'Power Platform', 'Microsoft Azure', 'Netlify', 'Claude Code', 'HyperFrames',
 ];
 
 export const PROJECTS: ProjectCaseStudy[] = [
@@ -140,23 +49,21 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'aesthoria-ghl-funnel',
     category: 'Workflow Automation',
     shortTitle: 'Aesthoria GHL Funnel',
-    badgeLine1: 'CRM &',
-    badgeLine2: 'FUNNELS',
     title: 'Aesthoria GHL & Netlify Funnel',
     image: '/assets/real-proj-1.jpg',
     heroBackdrop: '/assets/hero-watch-graphite.jpg',
-    imageAlt: 'Analytics dashboard showing live conversion funnel and automated CRM lead intake',
+    imageAlt: 'Laptop displaying charts on an analytics dashboard',
     year: '2026',
     organization: 'Aesthoria Med Spa',
     role: 'Digital Ops & Automation',
     summary:
-      'End-to-end lead capture, Netlify booking funnels, and GoHighLevel CRM automation guiding social and web leads straight to booked consultations.',
+      'Netlify booking pages and GoHighLevel workflows that capture inquiries and follow up with people who request a consultation.',
     challenge:
       'Incoming inquiries across Instagram DMs, Facebook, weekly promos, and landing pages required manual follow-up, causing slow response times and dropped consultation bookings.',
     solution:
-      'Engineered GoHighLevel workflows with contact tagging, keyword-triggered IG/FB DM replies, consult-intake flows, and SMS/email nurture sequences. Deployed fast Netlify booking pages, flash-sale event pages, and a "Join The List" funnel wired to GHL via Netlify Forms webhooks.',
+      'Built GoHighLevel workflows with contact tagging, keyword-triggered IG/FB DM replies, consult-intake flows, and SMS/email nurture sequences. Published Netlify booking pages, flash-sale event pages, and a "Join The List" funnel wired to GHL via Netlify Forms webhooks.',
     outcomes: [
-      'Automated instant lead tagging and multi-channel SMS/email follow-up.',
+      'Automated lead tagging and multi-channel SMS/email follow-up.',
       'Connected Netlify booking & flash-sale pages directly to GHL pipelines via webhooks.',
       'Documented reusable AI skills and SOPs for booking-lead outreach (Ageless AI) and team handoffs.',
     ],
@@ -166,23 +73,21 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'ai-video-pipeline',
     category: 'Business Operations',
     shortTitle: 'AI Video Pipeline',
-    badgeLine1: 'AI VIDEO',
-    badgeLine2: 'PIPELINE',
     title: 'AI Video Production Pipeline',
     image: '/assets/real-hero-5.jpg',
     heroBackdrop: '/assets/real-hero-5.jpg',
-    imageAlt: 'Multi-track video editing timeline with timecode markers, clips, and synchronized audio waveforms',
+    imageAlt: 'Video editor showing several tracks of clips and audio',
     year: '2026',
     organization: 'Aesthoria Med Spa',
     role: 'Content & AI Systems',
     summary:
-      'An AI-assisted short-form video engine automating transcription, word-edge cuts, captions, motion graphics, cover design, and Python QA checks.',
+      'A short-form video workflow that uses AI for transcription and automates cuts at word boundaries, captions, motion graphics, covers, and quality checks.',
     challenge:
-      'Producing consistent weekly Instagram Reels, TikToks, Stories, and carousels to strict brand guidelines was bottlenecked by repetitive manual editing and QA.',
+      'Weekly Reels, TikToks, Stories, and carousels required repetitive editing and review to meet brand guidelines.',
     solution:
-      'Built a repeatable production pipeline combining Claude Code, HyperFrames, and FFmpeg for local speech-to-text transcription, clean word-edge cuts, on-brand motion graphics, and covers, validated by automated Python quality checks before owner approval.',
+      'Used Claude Code, HyperFrames, and FFmpeg to transcribe audio locally, cut clips at word boundaries, and prepare graphics and covers. Python checks ran before owner approval.',
     outcomes: [
-      'Delivered end-to-end Reels, Stories, carousels, covers, and captions on a set weekly schedule.',
+      'Delivered Reels, Stories, carousels, covers, and captions each week.',
       'Standardized visual QA with automated Python checks prior to owner review.',
       'Coordinated approvals and publishing dates across Slack Lists and Metricool.',
     ],
@@ -192,25 +97,23 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'global-case-dispatcher',
     category: 'Systems Integration',
     shortTitle: 'Global Case Dispatcher',
-    badgeLine1: 'ENTERPRISE',
-    badgeLine2: 'ROUTING',
     title: 'Global Case Dispatcher System',
     image: '/assets/real-proj-3.jpg',
     heroBackdrop: '/assets/real-proj-3.jpg',
-    imageAlt: 'Dark telemetry monitor charting real-time global ticket dispatch load and response metrics',
+    imageAlt: 'Monitor displaying line graphs and system charts',
     year: '2025',
     organization: 'Trend Micro · GSD',
     role: 'Junior Automation Engineer',
     summary:
-      'Automated Global Service Desk ticket routing engine assigning global IT cases by engineer shift schedule and technical skill set.',
+      'A Global Service Desk tool that assigns IT tickets based on shift schedules and engineering skills.',
     challenge:
       'First-line global support queues required manual triage across time zones and specializations, delaying first-response times and creating uneven engineer workloads.',
     solution:
-      'Developed an automated Case Dispatcher using Power Apps, CodeApps, and Power Automate to route incoming support tickets dynamically, paired with an integrated management dashboard to edit shift schedules and reassign engineers in real time.',
+      'Built the dispatcher with Power Apps, CodeApps, and Power Automate. Shift leads could edit schedules and reassign tickets from one dashboard.',
     outcomes: [
       'Automated ticket distribution based on live schedules and skill-set rules.',
-      'Empowered shift leads with a single dashboard for instant schedule and queue adjustments.',
-      'Accelerated daily Global Service Desk case turnaround across worldwide users.',
+      'Gave shift leads one place to adjust schedules and queues.',
+      'Reduced the time spent routing daily support cases.',
     ],
     stack: ['Power Apps', 'CodeApps', 'Power Automate', 'Dataverse', 'Microsoft Azure'],
   },
@@ -218,25 +121,23 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'software-license-app',
     category: 'Executive Assistance',
     shortTitle: 'Software License Ops',
-    badgeLine1: 'POWER',
-    badgeLine2: 'PLATFORM',
     title: 'Software License Management App',
     image: '/assets/real-proj-4.jpg',
     heroBackdrop: '/assets/real-hero-3.jpg',
-    imageAlt: 'Operator coordinating enterprise license requests and team Slack workflows across laptop and mobile',
+    imageAlt: 'Person using a laptop and phone at a desk',
     year: '2025',
     organization: 'Trend Micro · GSD',
     role: 'Junior Automation Engineer',
     summary:
-      'Model-driven Power Apps platform syncing YouTrack ticket data to a live monitoring dashboard with automated license lifecycle alerts.',
+      'A Power Apps dashboard that tracks software licenses from YouTrack tickets and sends alerts for assignments, expirations, and revocations.',
     challenge:
       'Tracking enterprise software license assignments, renewals, and revocations across ticketing tools was fragmented and risked unused seats or missed expirations.',
     solution:
       'Upgraded the GSD software license management application with Power Apps model-driven apps and custom pages. Integrated Power Automate with YouTrack APIs to stream ticket data into a central monitoring dashboard with automated assignment, expiration, and revocation notifications.',
     outcomes: [
       'Unified license requests and seat tracking into a live Power Apps monitoring interface.',
-      'Eliminated manual status chasing via automated assignment, expiration, and revocation alerts.',
-      'Bridged YouTrack API ticket records cleanly into enterprise IT workflows.',
+      'Sent assignment, expiration, and revocation alerts automatically.',
+      'Pulled ticket records into the dashboard through the YouTrack API.',
     ],
     stack: ['Power Apps', 'Power Automate', 'YouTrack API', 'Dataverse', 'Power BI'],
   },
@@ -244,23 +145,21 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'teams-identity-ai-agent',
     category: 'AI Agent Systems',
     shortTitle: 'Identity & AI Agent',
-    badgeLine1: 'IDENTITY &',
-    badgeLine2: 'AI AGENT',
     title: 'Teams Identity Verification & AI Agent',
     image: '/assets/real-hero-4.jpg',
     heroBackdrop: '/assets/real-hero-4.jpg',
-    imageAlt: 'Enterprise server racks and structured patch cabling powering hybrid Azure AD and AI support agents',
+    imageAlt: 'Server racks with bundled network cables',
     year: '2025',
     organization: 'Trend Micro · GSD',
     role: 'Support Analyst & Engineer',
     summary:
-      'Instant Workday/Azure identity verification inside Microsoft Teams paired with Dify & Copilot Studio AI agents wired to Atlassian knowledge bases.',
+      'A Microsoft Teams identity check using Workday and Azure, plus support agents that look up answers in Atlassian.',
     challenge:
       'Password resets and Tier-1 IT queries required analysts to jump between Workday, Azure AD, and Atlassian docs to verify callers and look up remediation steps.',
     solution:
       'Built a Microsoft Teams & Power Automate verification tool pulling live user profiles from Workday and Azure APIs for fast, secure identity checks, and deployed internal AI troubleshooting agents using Dify and Microsoft 365 Copilot Studio connected to Atlassian knowledge bases.',
     outcomes: [
-      'Cut identity verification friction during high-volume password reset operations.',
+      'Let support analysts check a caller\'s identity inside Teams during password resets.',
       'Connected Atlassian knowledge bases directly to conversational AI support agents.',
       'Reduced repetitive Tier-1 lookups for global IT support analysts.',
     ],
@@ -274,90 +173,48 @@ export const SERVICES: ServiceCardData[] = [
     side: 'left',
     title: 'GHL & CRM Automation',
     description:
-      'End-to-end GoHighLevel pipelines, lead-capture forms, contact tagging, keyword-triggered Instagram/Facebook DM replies, consult-intake flows, and SMS/email nurture sequences built to convert leads into booked clients.',
-    pills: [
-      { label: 'GoHighLevel', tone: 'orange', angle: -5 },
-      { label: 'DM Triggers', tone: 'blue', angle: 4 },
-      { label: 'SMS Nurture', tone: 'orange', angle: -3 },
-      { label: 'Lead Tagging', tone: 'blue', angle: 6 },
-      { label: 'Ageless AI', tone: 'orange', angle: -4 },
-      { label: 'Moxie Sync', tone: 'blue', angle: 3 },
-    ],
+      'I set up GoHighLevel forms, contact tagging, Instagram and Facebook replies, and follow-ups by text and email.',
+    tools: ['GoHighLevel', 'DM Triggers', 'SMS Nurture', 'Lead Tagging', 'Ageless AI', 'Moxie Sync'],
   },
   {
     id: 'workflow-automation',
     side: 'right',
     title: 'Workflow & Enterprise Automation',
     description:
-      'Practical system integrations across Microsoft Power Platform, REST APIs, webhooks, and AI agents that eliminate repetitive manual tasks and keep operations moving without bottlenecks.',
-    pills: [
-      { label: 'Power Apps', tone: 'blue', angle: -4 },
-      { label: 'Power Automate', tone: 'orange', angle: 5 },
-      { label: 'Dataverse', tone: 'blue', angle: -6 },
-      { label: 'REST Webhooks', tone: 'orange', angle: 3 },
-      { label: 'Dify Agents', tone: 'blue', angle: -3 },
-      { label: 'Copilot Studio', tone: 'orange', angle: 5 },
-    ],
+      'I connect Power Platform, APIs, webhooks, and support agents so data moves between tools with less manual entry.',
+    tools: ['Power Apps', 'Power Automate', 'Dataverse', 'REST Webhooks', 'Dify Agents', 'Copilot Studio'],
   },
   {
     id: 'global-it-support',
     side: 'left',
     title: 'Global IT & Cloud Support',
     description:
-      'Battle-tested Global Service Desk operations across Microsoft Azure and on-premises environments — user account administration, distribution lists, software license management, and escalated incident resolution.',
-    pills: [
-      { label: 'Microsoft Azure', tone: 'orange', angle: 4 },
-      { label: 'Account Admin', tone: 'blue', angle: -5 },
-      { label: 'License Ops', tone: 'orange', angle: 3 },
-      { label: 'Network Security', tone: 'blue', angle: -4 },
-      { label: 'YouTrack / Jira', tone: 'orange', angle: 6 },
-      { label: 'Virtual Machines', tone: 'blue', angle: -3 },
-    ],
+      'I administer accounts, distribution lists, and software licenses in Azure and on-premises environments, and resolve escalated support cases.',
+    tools: ['Microsoft Azure', 'Account Admin', 'License Ops', 'Network Security', 'YouTrack / Jira', 'Virtual Machines'],
   },
   {
     id: 'web-dev-funnels',
     side: 'right',
     title: 'Web Development & Funnels',
     description:
-      'Fast, high-converting booking pages, flash-sale event pages, and lead funnels hosted on Netlify with webhook integrations, backed by solid HTML/CSS, Laravel, MySQL, and Git fundamentals.',
-    pills: [
-      { label: 'Netlify', tone: 'blue', angle: -5 },
-      { label: 'Booking Funnels', tone: 'orange', angle: 4 },
-      { label: 'HTML & CSS', tone: 'blue', angle: -3 },
-      { label: 'Laravel', tone: 'orange', angle: 6 },
-      { label: 'Netlify Forms', tone: 'blue', angle: -4 },
-      { label: 'GitHub', tone: 'orange', angle: 3 },
-    ],
+      'I build booking pages, event pages, and lead forms on Netlify and connect them to other tools with webhooks.',
+    tools: ['Netlify', 'Booking Funnels', 'HTML & CSS', 'Laravel', 'Netlify Forms', 'GitHub'],
   },
   {
     id: 'ai-video-social',
     side: 'left',
     title: 'AI Video & Social Production',
     description:
-      'Automated short-form video pipelines using Claude Code, HyperFrames, and FFmpeg — handling transcription, clean word-edge cuts, captions, motion graphics, covers, and Python QA for Instagram and TikTok.',
-    pills: [
-      { label: 'HyperFrames', tone: 'orange', angle: -4 },
-      { label: 'FFmpeg', tone: 'blue', angle: 5 },
-      { label: 'Claude Code', tone: 'orange', angle: -6 },
-      { label: 'Reels & TikTok', tone: 'blue', angle: 4 },
-      { label: 'Python QA', tone: 'orange', angle: -3 },
-      { label: 'Metricool', tone: 'blue', angle: 5 },
-    ],
+      'I use Claude Code, HyperFrames, and FFmpeg to transcribe, trim, caption, and review short videos for Instagram and TikTok.',
+    tools: ['HyperFrames', 'FFmpeg', 'Claude Code', 'Reels & TikTok', 'Python QA', 'Metricool'],
   },
   {
     id: 'exec-team-ops',
     side: 'right',
     title: 'Executive & Team Operations',
     description:
-      'Structured day-to-day remote operations through Slack Lists, editorial calendars, shared operating manuals, reusable AI skills, and clear SOPs so teams execute consistently every week.',
-    pills: [
-      { label: 'Slack Lists', tone: 'blue', angle: 4 },
-      { label: 'SOP Manuals', tone: 'orange', angle: -5 },
-      { label: 'Custom AI Skills', tone: 'blue', angle: 3 },
-      { label: 'Content QA', tone: 'orange', angle: -4 },
-      { label: 'Google Workspace', tone: 'blue', angle: 6 },
-      { label: 'Obsidian', tone: 'orange', angle: -3 },
-    ],
+      'I keep schedules, approvals, and handoffs in order with Slack Lists, editorial calendars, and shared procedures.',
+    tools: ['Slack Lists', 'SOP Manuals', 'Custom AI Skills', 'Content QA', 'Google Workspace', 'Obsidian'],
   },
 ];
 
@@ -372,7 +229,6 @@ export interface RoleSkillCert {
   credentialId?: string;
   skills: string[];
   verifyUrl: string;
-  accent: 'orange' | 'blue' | 'titanium';
 }
 
 export const LINKEDIN_CERTS_URL =
@@ -389,19 +245,17 @@ export const ROLE_SKILL_CERTS: RoleSkillCert[] = [
     issued: 'Issued Jan 2025',
     skills: ['Network Security', 'Firewalls', 'Access Control'],
     verifyUrl: LINKEDIN_CERTS_URL,
-    accent: 'blue',
   },
   {
     index: '02',
     roleSkill: 'Enterprise Network Defense',
     domain: 'IT SPECIALIST',
-    summary: 'Verified security posture auditing, vulnerability mitigation, and perimeter defense.',
+    summary: 'Reviewing network defenses and addressing vulnerabilities.',
     certTitle: 'IT Specialist - Network Security',
     issuer: 'Certiport · A Pearson Vue Business',
     issued: 'Issued Dec 2024',
     skills: ['Networking', 'Network Security', 'Security Ops'],
     verifyUrl: LINKEDIN_CERTS_URL,
-    accent: 'orange',
   },
   {
     index: '03',
@@ -414,45 +268,41 @@ export const ROLE_SKILL_CERTS: RoleSkillCert[] = [
     credentialId: 'VX5G94NS9TKO',
     skills: ['Data Security', 'Encryption', 'Compliance'],
     verifyUrl: LINKEDIN_CERTS_URL,
-    accent: 'titanium',
   },
   {
     index: '04',
     roleSkill: 'Python Data & QA Automation',
     domain: 'SCRIPTING & QA',
-    summary: 'Building structured Python pipelines, webhook parsers, and automated media QA checks.',
+    summary: 'Writing Python to parse webhooks and check media files.',
     certTitle: 'Python Data Structures',
     issuer: 'University of Michigan',
     issued: 'Issued Oct 2024',
     credentialId: 'WSD3L1BVM8ZY',
     skills: ['Python', 'Data Structures', 'Automation'],
     verifyUrl: LINKEDIN_CERTS_URL,
-    accent: 'orange',
   },
   {
     index: '05',
     roleSkill: 'Workflow Scripting & APIs',
     domain: 'PROGRAMMING',
-    summary: 'Connecting REST APIs, webhooks, GHL flows, and AI tools with clean scripting.',
+    summary: 'Using scripts to connect APIs, webhooks, GoHighLevel, and AI tools.',
     certTitle: 'Programming for Everybody (Getting Started with Python)',
     issuer: 'University of Michigan',
     issued: 'Issued Oct 2024',
     credentialId: 'LMERGA4AEGH6',
     skills: ['Python', 'Scripting', 'API Workflows'],
     verifyUrl: LINKEDIN_CERTS_URL,
-    accent: 'blue',
   },
   {
     index: '06',
     roleSkill: 'Core IT & Systems Architecture',
     domain: 'ENTERPRISE FOUNDATIONS',
-    summary: 'Bridging cloud SaaS, databases, and internal operations for reliable daily delivery.',
+    summary: 'Working with cloud software, databases, and internal IT systems.',
     certTitle: 'Information Technology Fundamentals',
     issuer: 'IBM',
     issued: 'Issued Jun 2024',
     skills: ['IT Fundamentals', 'Systems', 'Cloud Ops'],
     verifyUrl: LINKEDIN_CERTS_URL,
-    accent: 'titanium',
   },
   {
     index: '07',
@@ -465,7 +315,6 @@ export const ROLE_SKILL_CERTS: RoleSkillCert[] = [
     credentialId: 'LXAMUEDTL28R',
     skills: ['SysAdmin', 'IT Infrastructure', 'Technical Support'],
     verifyUrl: LINKEDIN_CERTS_URL,
-    accent: 'blue',
   },
   {
     index: '08',
@@ -478,7 +327,6 @@ export const ROLE_SKILL_CERTS: RoleSkillCert[] = [
     credentialId: '36A9B5ULV9ZE',
     skills: ['OS Administration', 'Technical Support', 'File Permissions'],
     verifyUrl: LINKEDIN_CERTS_URL,
-    accent: 'orange',
   },
   {
     index: '09',
@@ -491,109 +339,5 @@ export const ROLE_SKILL_CERTS: RoleSkillCert[] = [
     credentialId: '97RTDZ46CZP5',
     skills: ['Computer Networking', 'Technical Support', 'Diagnostics'],
     verifyUrl: LINKEDIN_CERTS_URL,
-    accent: 'titanium',
-  },
-];
-
-export const ARCHIVE_TILES: ArchiveTile[] = [
-  {
-    kind: 'image',
-    id: 'arch-1',
-    src: '/assets/real-arch-1.jpg',
-    alt: 'Brushed titanium hex nut and gear emblem 3D render',
-    caption: 'INDUSTRIAL GEAR SYSTEM',
-    tx: -31,
-    ty: -23,
-    rot: -6,
-  },
-  {
-    kind: 'credential',
-    id: 'cred-cisco',
-    issuer: 'CISCO',
-    title: 'Network & Data Security',
-    detail: 'Cisco Certified · Network Security & Data Security',
-    year: '2024 – 2025',
-    accent: 'blue',
-    tx: -20,
-    ty: -29,
-    rot: 3,
-  },
-  {
-    kind: 'image',
-    id: 'arch-2',
-    src: '/assets/real-arch-2.jpg',
-    alt: 'Glowing steel-blue cybersecurity shield and network nodes 3D render',
-    caption: 'NETWORK & DATA SECURITY',
-    tx: 31,
-    ty: -23,
-    rot: 6,
-  },
-  {
-    kind: 'credential',
-    id: 'cred-certiport',
-    issuer: 'CERTIPORT · PEARSON VUE',
-    title: 'IT Specialist: Network Security',
-    detail: 'Verified IT Specialist Credential',
-    year: 'DEC 2024',
-    accent: 'orange',
-    tx: -33,
-    ty: 2,
-    rot: -4,
-  },
-  {
-    kind: 'credential',
-    id: 'cred-bsit',
-    issuer: 'ISABELA STATE UNIVERSITY',
-    title: 'B.S. Information Technology',
-    detail: 'Main Campus · Capstone: Secured Bioset (ChaCha20-Poly1305)',
-    year: '2021 – 2025',
-    accent: 'titanium',
-    tx: 0,
-    ty: 0,
-    rot: 0,
-  },
-  {
-    kind: 'credential',
-    id: 'cred-google',
-    issuer: 'GOOGLE CERTIFICATES (×4)',
-    title: 'SysAdmin & IT Infrastructure',
-    detail: 'SysAdmin, OS Power User, Networking & Tech Support',
-    year: '2023',
-    accent: 'blue',
-    tx: 33,
-    ty: 2,
-    rot: 4,
-  },
-  {
-    kind: 'image',
-    id: 'arch-3',
-    src: '/assets/real-arch-3.jpg',
-    alt: 'Isometric dark-mode analytics dashboard prism with orange metrics',
-    caption: 'TELEMETRY & DASHBOARDS',
-    tx: -31,
-    ty: 24,
-    rot: -5,
-  },
-  {
-    kind: 'credential',
-    id: 'cred-ibm-umich',
-    issuer: 'IBM & UNIV. OF MICHIGAN',
-    title: 'Python & IT Fundamentals',
-    detail: 'IT Fundamentals (IBM) · Python & Data Structures (UMich)',
-    year: '2024',
-    accent: 'orange',
-    tx: 20,
-    ty: -29,
-    rot: -3,
-  },
-  {
-    kind: 'image',
-    id: 'arch-4',
-    src: '/assets/real-arch-4.jpg',
-    alt: 'Machined aluminum precision control dial with forged orange accent',
-    caption: 'PRECISION AUTOMATION',
-    tx: 31,
-    ty: 24,
-    rot: 6,
   },
 ];

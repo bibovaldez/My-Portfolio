@@ -50,51 +50,51 @@ export class MechanicalGeometryFactory {
   private initMaterials(): void {
     this.regMat('brushed-titanium', {
       color: 0xd8dce0,
-      metalness: 0.9,
-      roughness: 0.24,
-      envMapIntensity: 1.25,
-    });
-    this.regMat('hardened-steel', {
-      color: 0x9aa2ac,
-      metalness: 0.92,
-      roughness: 0.28,
-      envMapIntensity: 1.2,
-    });
-    this.regMat('cast-graphite', {
-      color: 0x262b31,
-      metalness: 0.78,
+      metalness: 0.84,
       roughness: 0.42,
       envMapIntensity: 1.0,
     });
+    this.regMat('hardened-steel', {
+      color: 0x9aa2ac,
+      metalness: 0.87,
+      roughness: 0.52,
+      envMapIntensity: 0.98,
+    });
+    this.regMat('cast-graphite', {
+      color: 0x262b31,
+      metalness: 0.63,
+      roughness: 0.61,
+      envMapIntensity: 0.8,
+    });
     this.regMat('phosphor-bronze', {
       color: 0xc59b63,
-      metalness: 0.88,
-      roughness: 0.26,
-      envMapIntensity: 1.2,
+      metalness: 0.84,
+      roughness: 0.42,
+      envMapIntensity: 1.0,
     });
     this.regMat('signal-orange', {
       color: 0xff4b1f,
-      metalness: 0.58,
-      roughness: 0.28,
-      envMapIntensity: 1.15,
+      metalness: 0.66,
+      roughness: 0.5,
+      envMapIntensity: 0.95,
     });
     this.regMat('electric-blue', {
       color: 0x347cf0,
-      metalness: 0.68,
-      roughness: 0.26,
-      envMapIntensity: 1.2,
+      metalness: 0.72,
+      roughness: 0.47,
+      envMapIntensity: 1.0,
     });
     this.regMat('copper-winding', {
       color: 0xd47448,
-      metalness: 0.92,
-      roughness: 0.22,
-      envMapIntensity: 1.3,
+      metalness: 0.87,
+      roughness: 0.39,
+      envMapIntensity: 1.0,
     });
     this.regMat('aluminum-alloy', {
       color: 0xc2c8cf,
-      metalness: 0.86,
-      roughness: 0.3,
-      envMapIntensity: 1.15,
+      metalness: 0.81,
+      roughness: 0.47,
+      envMapIntensity: 1.0,
     });
     this.regMat('dark-rubber', {
       color: 0x191c20,
@@ -103,9 +103,9 @@ export class MechanicalGeometryFactory {
     });
     this.regMat('chrome-ball', {
       color: 0xf0f3f7,
-      metalness: 0.98,
-      roughness: 0.09,
-      envMapIntensity: 1.45,
+      metalness: 0.97,
+      roughness: 0.21,
+      envMapIntensity: 1.1,
     });
     this.regMat('glass-cutaway', {
       color: 0x9ab4d8,

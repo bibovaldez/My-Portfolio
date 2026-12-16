@@ -17,15 +17,14 @@ interface SliceMove {
 
 function createStudioEnv(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
   const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(0x171a1d);
 
   const cards: Array<[number, number, number, [number, number, number]]> = [
     [14, 7, 0xe9eae7, [0, 9, 7]],
-    [10, 8, 0xff4b1f, [9, 2, -4]],
-    [10, 8, 0x347cf0, [-9, -2, 5]],
+    [10, 8, 0xdfe6ed, [9, 2, -4]],
+    [10, 8, 0x8b9397, [-9, -2, 5]],
     [12, 5, 0xd8dde4, [0, -8, 6]],
   ];
 
@@ -40,7 +39,7 @@ function createStudioEnv(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget
     disposables.push(g, m);
   }
 
-  const rt = pmrem.fromScene(envScene, 0.04);
+  const rt = pmrem.fromScene(envScene, 0.1);
   disposables.forEach((d) => d.dispose());
   pmrem.dispose();
   return rt;
@@ -69,10 +68,10 @@ export function initGearScene(canvas: HTMLCanvasElement, sectionEl: HTMLElement)
     return () => {};
   }
 
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(0x171a1d, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.toneMappingExposure = 1.03;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
@@ -82,17 +81,17 @@ export function initGearScene(canvas: HTMLCanvasElement, sectionEl: HTMLElement)
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
   camera.position.set(0, 0, 9.2);
 
-  scene.add(new THREE.HemisphereLight(0xf1f5ff, 0x171a1d, 0.95));
+  scene.add(new THREE.HemisphereLight(0xe5e8e6, 0x303438, 0.52));
 
-  const keyLight = new THREE.DirectionalLight(0xfff9f2, 2.7);
+  const keyLight = new THREE.DirectionalLight(0xf7f2ea, 2.05);
   keyLight.position.set(6, 8, 9);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xff4b1f, 2.2);
+  const rimLight = new THREE.DirectionalLight(0xe3e9ed, 0.72);
   rimLight.position.set(8, -4, -6);
   scene.add(rimLight);
 
-  const fillLight = new THREE.DirectionalLight(0x347cf0, 1.7);
+  const fillLight = new THREE.DirectionalLight(0xc2ccd3, 0.48);
   fillLight.position.set(-7, 3, 5);
   scene.add(fillLight);
 
@@ -110,24 +109,24 @@ export function initGearScene(canvas: HTMLCanvasElement, sectionEl: HTMLElement)
   // Matte-carbon cubie body
   const bodyMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x11161e,
-      metalness: 0.45,
-      roughness: 0.38,
-      envMapIntensity: 1.1,
+      color: 0x171a1d,
+      metalness: 0.58,
+      roughness: 0.61,
+      envMapIntensity: 0.8,
     })
   );
 
-  // Cohesive industrial-masculine sticker palette (6 faces)
+  // Anodized color and neutral metal faces
   const faceMats = {
-    px: trackMat(new THREE.MeshStandardMaterial({ color: 0xff4b1f, metalness: 0.32, roughness: 0.24 })), // Signal Orange
-    nx: trackMat(new THREE.MeshStandardMaterial({ color: 0x347cf0, metalness: 0.38, roughness: 0.24 })), // Electric Blue
-    py: trackMat(new THREE.MeshStandardMaterial({ color: 0xe9eae7, metalness: 0.45, roughness: 0.22 })), // Brushed Titanium
-    ny: trackMat(new THREE.MeshStandardMaterial({ color: 0x303438, metalness: 0.72, roughness: 0.26 })), // Machined Steel
-    pz: trackMat(new THREE.MeshStandardMaterial({ color: 0xd1d5d9, metalness: 0.8, roughness: 0.2 })),   // Brushed Silver
-    nz: trackMat(new THREE.MeshStandardMaterial({ color: 0x1e2227, metalness: 0.68, roughness: 0.28 })), // Dark Graphite
+    px: trackMat(new THREE.MeshStandardMaterial({ color: 0xff4b1f, metalness: 0.62, roughness: 0.46 })), // Signal Orange
+    nx: trackMat(new THREE.MeshStandardMaterial({ color: 0x347cf0, metalness: 0.64, roughness: 0.45 })), // Electric Blue
+    py: trackMat(new THREE.MeshStandardMaterial({ color: 0xe9eae7, metalness: 0.77, roughness: 0.43 })), // Brushed Titanium
+    ny: trackMat(new THREE.MeshStandardMaterial({ color: 0x303438, metalness: 0.76, roughness: 0.53 })), // Machined Steel
+    pz: trackMat(new THREE.MeshStandardMaterial({ color: 0xd1d5d9, metalness: 0.82, roughness: 0.42 })),   // Brushed Silver
+    nz: trackMat(new THREE.MeshStandardMaterial({ color: 0x1e2227, metalness: 0.68, roughness: 0.57 })), // Dark Graphite
   };
 
-  // Rounded-bevel cubie core + recessed glossy sticker tiles
+  // Cubie bodies and inset face tiles
   const SPACING = 1.04;
   const CORE_SIZE = 0.96;
   const STICKER_SIZE = 0.8;
@@ -136,17 +135,13 @@ export function initGearScene(canvas: HTMLCanvasElement, sectionEl: HTMLElement)
   const coreGeo = trackGeo(new THREE.BoxGeometry(CORE_SIZE, CORE_SIZE, CORE_SIZE));
   const stickerGeo = trackGeo(new THREE.BoxGeometry(STICKER_SIZE, STICKER_SIZE, STICKER_DEPTH));
 
-  // Outer group handles overall 3D presentation angle & cursor parallax
+  // Fixed inspection angle
   const cubeRoot = new THREE.Group();
   scene.add(cubeRoot);
 
   // Inner group holds all 27 cubies
   const cubieContainer = new THREE.Group();
   cubeRoot.add(cubieContainer);
-
-  // Temporary pivot used to cleanly rotate a 9-cubie slice
-  const slicePivot = new THREE.Group();
-  cubieContainer.add(slicePivot);
 
   const cubies: CubieEntry[] = [];
 
@@ -293,104 +288,71 @@ export function initGearScene(canvas: HTMLCanvasElement, sectionEl: HTMLElement)
     }
   }
 
-  // Start slightly scrambled at initial pose
-  applySolveProgress(0);
-  cubeRoot.rotation.set(0.46, -0.62, 0.08);
+  cubeRoot.rotation.set(0.44, -0.64, 0.04);
 
-  let targetPointerX = 0;
-  let targetPointerY = 0;
-  let smoothPointerX = 0;
-  let smoothPointerY = 0;
-  let smoothScroll = 0;
-  let isVisible = true;
-  let disposed = false;
-  let rafId = 0;
+  const parent = canvas.parentElement ?? sectionEl;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let visible = false;
+  let sizeChanged = true;
+  let previousProgress = -1;
+  let frameId = 0;
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function render() {
+    frameId = 0;
+    const width = parent.clientWidth;
+    const height = parent.clientHeight;
+    if (!width || !height) return;
 
-  const onPointerMove = (e: PointerEvent) => {
-    if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
-    targetPointerX = (e.clientX / window.innerWidth) * 2 - 1;
-    targetPointerY = (e.clientY / window.innerHeight) * 2 - 1;
-  };
-  window.addEventListener('pointermove', onPointerMove, { passive: true });
-
-  const resize = () => {
-    const parent = canvas.parentElement ?? sectionEl;
-    const w = Math.max(1, parent.clientWidth);
-    const h = Math.max(1, parent.clientHeight);
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    const scale = w < 640 ? 0.62 : w < 1024 ? 0.78 : 0.92;
-    cubeRoot.scale.setScalar(scale);
-    camera.updateProjectionMatrix();
-  };
-
-  const ro = new ResizeObserver(resize);
-  ro.observe(canvas.parentElement ?? sectionEl);
-  resize();
-
-  const io = new IntersectionObserver(
-    (entries) => {
-      isVisible = entries[0]?.isIntersecting ?? true;
-    },
-    { threshold: 0.01 }
-  );
-  io.observe(sectionEl);
-
-  let elapsed = 0;
-  let lastTime = performance.now();
-
-  const renderFrame = (now: number) => {
-    if (disposed) return;
-    rafId = requestAnimationFrame(renderFrame);
-    if (!isVisible) {
-      lastTime = now;
-      return;
+    if (sizeChanged) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      cubeRoot.scale.setScalar(Math.min(0.92, 0.84 * camera.aspect));
     }
 
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
-    lastTime = now;
+    const rect = sectionEl.getBoundingClientRect();
+    const travel = Math.max(1, rect.height - window.innerHeight);
+    const scrollProgress = -rect.top / travel;
+    const progress = reducedMotion.matches ? 1 : THREE.MathUtils.clamp((scrollProgress - 0.04) / 0.88, 0, 1);
+    if (!sizeChanged && progress === previousProgress) return;
 
-    if (!reducedMotion) {
-      elapsed += dt;
-
-      const rect = sectionEl.getBoundingClientRect();
-      const totalScroll = Math.max(1, rect.height - window.innerHeight);
-      const rawScroll = Math.max(0, Math.min(1, -rect.top / totalScroll));
-      smoothScroll += (rawScroll - smoothScroll) * 0.1;
-
-      smoothPointerX += (targetPointerX - smoothPointerX) * 0.06;
-      smoothPointerY += (targetPointerY - smoothPointerY) * 0.06;
-
-      // Solve the Rubik's Cube smoothly between 5% and 92% of #services scroll!
-      const solveP = Math.max(0, Math.min(1, (smoothScroll - 0.04) / 0.88));
-      applySolveProgress(solveP);
-
-      // Gentle 3D presentation orbit + cursor tilt so all 3 visible faces catch studio light
-      cubeRoot.rotation.y = -0.62 + elapsed * 0.24 + smoothScroll * Math.PI * 1.2 + smoothPointerX * 0.35;
-      cubeRoot.rotation.x = 0.44 + Math.sin(elapsed * 0.45) * 0.1 + smoothPointerY * 0.25;
-      cubeRoot.position.y = Math.sin(elapsed * 1.0) * 0.12;
-    }
-
+    applySolveProgress(progress);
     renderer.render(scene, camera);
-  };
-
-  if (reducedMotion) {
-    applySolveProgress(1); // Show solved state cleanly if reduced motion
-    renderer.render(scene, camera);
-  } else {
-    rafId = requestAnimationFrame(renderFrame);
+    previousProgress = progress;
+    sizeChanged = false;
   }
 
+  const requestRender = () => {
+    if (visible && !frameId) frameId = requestAnimationFrame(render);
+  };
+  const resize = () => {
+    sizeChanged = true;
+    requestRender();
+  };
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(parent);
+  resizeObserver.observe(sectionEl);
+  const intersectionObserver = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    requestRender();
+  });
+  intersectionObserver.observe(sectionEl);
+  window.addEventListener('scroll', requestRender, { passive: true });
+  window.addEventListener('resize', resize);
+  canvas.addEventListener('webglcontextrestored', resize);
+  reducedMotion.addEventListener('change', requestRender);
+
   return () => {
-    disposed = true;
-    cancelAnimationFrame(rafId);
-    window.removeEventListener('pointermove', onPointerMove);
-    ro.disconnect();
-    io.disconnect();
-    geometries.forEach((g) => g.dispose());
-    materials.forEach((m) => m.dispose());
+    cancelAnimationFrame(frameId);
+    resizeObserver.disconnect();
+    intersectionObserver.disconnect();
+    window.removeEventListener('scroll', requestRender);
+    window.removeEventListener('resize', resize);
+    canvas.removeEventListener('webglcontextrestored', resize);
+    reducedMotion.removeEventListener('change', requestRender);
+    geometries.forEach((geometry) => geometry.dispose());
+    materials.forEach((material) => material.dispose());
     envRT.dispose();
     renderer.dispose();
   };

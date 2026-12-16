@@ -317,7 +317,6 @@ export class MechanicalSimulationEngine {
       p.stageDepth = 0;
       p.sourceMotorUid = null;
       p.connectedUids = [];
-      p.spawnAnim = Math.min(1, p.spawnAnim + dt * 4.5);
       p.ignitionFlash = Math.max(0, p.ignitionFlash - dt * 4.2);
     }
 

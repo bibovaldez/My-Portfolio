@@ -6,6 +6,7 @@ import type { ProjectCaseStudy } from '../data/resume';
  */
 function attachBackdropDismiss(dialog: HTMLDialogElement): void {
   dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
     const rect = dialog.getBoundingClientRect();
     const clickedInside =
       event.clientX >= rect.left &&
@@ -63,7 +64,6 @@ export function initProjectModal(projects: ProjectCaseStudy[]): ProjectModalCont
   const solutionEl = document.getElementById('modal-project-solution');
   const outcomesEl = document.getElementById('modal-project-outcomes');
   const stackEl = document.getElementById('modal-project-stack');
-  const bodyEl = modal?.querySelector('.project-modal-body');
 
   let activeIndex = 0;
 
@@ -73,7 +73,7 @@ export function initProjectModal(projects: ProjectCaseStudy[]): ProjectModalCont
     const project = projects[safeIndex];
 
     if (badgeEl) {
-      badgeEl.textContent = `CASE STUDY 0${safeIndex + 1} // ${project.badgeLine1} ${project.badgeLine2}`;
+      badgeEl.textContent = project.category;
     }
     if (titleEl) {
       titleEl.textContent = project.title;
@@ -117,9 +117,7 @@ export function initProjectModal(projects: ProjectCaseStudy[]): ProjectModalCont
         stackEl.appendChild(pill);
       });
     }
-    if (bodyEl) {
-      bodyEl.scrollTop = 0;
-    }
+    if (modal) modal.scrollTop = 0;
   }
 
   if (modal) {
@@ -132,6 +130,7 @@ export function initProjectModal(projects: ProjectCaseStudy[]): ProjectModalCont
 
   nextBtn?.addEventListener('click', () => {
     renderProject(activeIndex + 1);
+    titleEl?.focus({ preventScroll: true });
   });
 
   return {
